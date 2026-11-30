@@ -51,14 +51,25 @@ class Model:
     def predict_batch(self, texts: List[str]) -> List[Prediction]:
         raise NotImplementedError
 
+    threads = 1  # models that can use several threads read this (set by the CLI's --threads)
+
     def predict(self, texts: List[str]) -> List[Prediction]:
+        """Predictions for `texts`. Loading happens before, and self.timing records the seconds spent normalizing
+        and predicting, so speeds compare the models themselves."""
+        import time
+
         self.load()
         out: List[Prediction] = []
+        self.timing = {"normalize": 0.0, "predict": 0.0}
         for i in range(0, len(texts), self.batch_size):
             chunk = texts[i:i + self.batch_size]
             if self.normalize:
-                chunk = [commonlid_normalize(t) for t in chunk]
+                t = time.perf_counter()
+                chunk = [commonlid_normalize(x) for x in chunk]
+                self.timing["normalize"] += time.perf_counter() - t
+            t = time.perf_counter()
             out.extend(self.predict_batch(chunk))
+            self.timing["predict"] += time.perf_counter() - t
         return out
 
 

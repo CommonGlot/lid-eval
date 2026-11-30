@@ -43,6 +43,10 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 - **shared**: only the lines whose gold class every compared model supports (printed when several models run).
 - Also per-class precision, recall, F1 and FPR, accuracy, and ECE (15 bins) overall and by input length.
 - Views: `full`, `words5`, `chars20` (random spans seeded by the text, the same for every model).
+- Speed: each prediction run writes `.speed.json` (model loading excluded; normalization and prediction timed
+  separately; `--threads N` for models that can use threads, default 1 so comparisons are fair). On UDHR-LID, one
+  thread: GlotLID v4 small 139k lines/s, CLD2 143k, langid.py 24k; the CommonLID normalizer (Python) applied to the
+  fastText models costs about half of that.
 - A model trained on a benchmark is shown as `--` there (`trained_on` in `matches.json`: pyFranc on UDHR, GlotLID on
   FLORES dev).
 

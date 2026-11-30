@@ -11,6 +11,8 @@ from .base import Model, need, register
 class FastTextModel(Model):
     requires = "fasttext-turbo"
 
+    batch_size = 20000  # fastText-turbo scores a list in one call (threads share it)
+
     def __init__(self, name, repo=None, filename=None, url=None, path=None, description="", normalize=True):
         self.name, self.repo, self.filename, self.url, self.path = name, repo, filename, url, path
         self.description, self.normalize = description, normalize
@@ -42,7 +44,7 @@ class FastTextModel(Model):
         return [l[len("__label__"):] for l in self.model.labels]
 
     def predict_batch(self, texts: List[str]):
-        labels, probs = self.model.predict([t.replace("\n", " ") for t in texts], k=1)
+        labels, probs = self.model.predict([t.replace("\n", " ") for t in texts], k=1, threads=self.threads)
         out = []
         for l, p in zip(labels, probs):
             out.append((l[0][len("__label__"):], float(p[0])) if l else None)

@@ -31,16 +31,22 @@ def predictions(model, bench, view, out: Path, lines):
         cached = [json.loads(x) for x in open(path, encoding="utf-8")]
         if len(cached) == len(lines) and all(c["id"] == l["id"] for c, l in zip(cached, lines)):
             return [c["pred"] for c in cached], texts
-    log(f"predicting {model.name} on {bench.id} ({view}, {len(lines):,} lines)")
-    t = time.time()
+    log(f"predicting {model.name} on {bench.id} ({view}, {len(lines):,} lines, {model.threads} thread(s))")
+    model.load()  # not timed
     preds = model.predict(texts)
-    secs = time.time() - t
+    tm = getattr(model, "timing", {"normalize": 0.0, "predict": 0.0})
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
         for l, p in zip(lines, preds):
             f.write(json.dumps({"id": l["id"], "pred": list(p) if p else None}, ensure_ascii=False) + "\n")
-    (path.with_suffix(".time")).write_text(f"{secs:.3f}\n")
-    log(f"  {len(lines) / max(secs, 1e-9):,.0f} lines/s")
+    n = len(lines)
+    speed = {"lines": n, "threads": model.threads, "normalize_seconds": round(tm["normalize"], 4),
+             "predict_seconds": round(tm["predict"], 4),
+             "lines_per_second_model": round(n / max(tm["predict"], 1e-9)),
+             "lines_per_second_with_normalizer": round(n / max(tm["predict"] + tm["normalize"], 1e-9))}
+    path.with_suffix(".speed.json").write_text(json.dumps(speed) + "\n")
+    log(f"  model {speed['lines_per_second_model']:,} lines/s"
+        + (f", with the CommonLID normalizer {speed['lines_per_second_with_normalizer']:,}" if model.normalize else ""))
     return [list(p) if p else None for p in preds], texts
 
 
@@ -48,6 +54,8 @@ def run(a):
     out = Path(a.out)
     trained = {k: v for k, v in matches().get("trained_on", {}).items() if k != "_about"}
     models = [M.get(m) for m in a.model]
+    for m in models:
+        m.threads = a.threads
     benches = [B.get(b) for b in (a.benchmark or B.DEFAULT)]
     table = []
     for bench in benches:
@@ -118,6 +126,7 @@ def main(argv=None):
     r.add_argument("--views", nargs="+", default=["full"], choices=B.VIEWS)
     r.add_argument("--protocol", nargs="+", default=["matched", "official"], choices=["matched", "official"])
     r.add_argument("--out", default="results")
+    r.add_argument("--threads", type=int, default=1, help="threads for models that use them (fastText); default 1")
     a = p.parse_args(argv)
     if a.cmd == "list":
         print("models:")
