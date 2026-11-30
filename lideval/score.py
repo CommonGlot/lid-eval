@@ -8,7 +8,9 @@ A class the model does not support has P(c) empty: recall and F1 are 0.
 
 Summaries (each computed from its own lines, as in the CommonLID and GlotLID papers):
   all     every line; macro over every gold class (unsupported classes count as 0): CommonLID's main number
-  cov     only the lines whose gold class the model supports; macro over those classes
+  cov     only the lines whose gold class the model supports; macro over those classes (the GlotLID papers' "cov")
+  cov_commonlid  every line, macro over the supported classes only: CommonLID's leaderboard "cov" (text in
+          unsupported languages still counts as false positives of the supported ones)
   shared  (shared()) only the lines whose gold class every compared model supports
   accuracy (all and cov lines), and calibration: ECE (15 bins of the top probability) over covered lines, overall and
   by input length (characters: 1-10, 11-20, 21-40, 41-80, 81-160, 161+).
@@ -124,6 +126,7 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
     }
     supported = {c["label"] for c in gold_classes if c["supported"]}
     if only is None:
+        result["cov_commonlid"] = summary([c for c in gold_classes if c["supported"]])
         # cov: the same scores on only the lines whose gold class the model supports
         sub = score(lines, preds, model_labels, protocol, texts, only=supported) if supported else None
         result["cov"] = dict(sub["all"], lines=sub["lines"]) if sub else {"classes": 0, "macro_f1": None, "lines": 0}

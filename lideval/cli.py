@@ -93,8 +93,9 @@ def _pct(x):
 
 
 def render(table) -> str:
-    out = ["| benchmark | view | protocol | model | F1 cov | languages cov | F1 all | languages | F1 shared | accuracy cov | ECE |",
-           "|---|---|---|---|---|---|---|---|---|---|---|"]
+    out = ["| benchmark | view | protocol | model | F1 cov | languages cov | F1 cov (CommonLID) | F1 all | languages | "
+           "F1 shared | accuracy cov | ECE |",
+           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
     shared_n = {}
     for bench, view, protocol, model, r in table:
         if model == "__shared__":
@@ -103,12 +104,12 @@ def render(table) -> str:
         if model == "__shared__":
             continue
         if r is None:
-            out.append(f"| {bench} | {view} | {protocol} | {model} | -- (trained on it) | | | | | | |")
+            out.append(f"| {bench} | {view} | {protocol} | {model} | -- (trained on it) | | | | | | | |")
             continue
         sh = r.get("shared", {}).get("macro_f1")
         n_sh = shared_n.get((bench, view, protocol))
         out.append(f"| {bench} | {view} | {protocol} | {model} | {_pct(r['cov']['macro_f1'])} | {r['cov']['classes']} | "
-                   f"{_pct(r['all']['macro_f1'])} | {r['all']['classes']} | "
+                   f"{_pct(r['cov_commonlid']['macro_f1'])} | {_pct(r['all']['macro_f1'])} | {r['all']['classes']} | "
                    f"{_pct(sh) + (f' ({n_sh})' if n_sh else '') if sh is not None else ''} | "
                    f"{_pct(r['cov']['accuracy'])} | {'' if r['ece'] is None else format(r['ece'], '.3f')} |")
     return "\n".join(out) + "\n"

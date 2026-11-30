@@ -40,6 +40,10 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 
 - **all**: every line; macro F1 over every gold class, unsupported ones count as 0 (CommonLID's headline).
 - **cov**: only the lines whose gold class the model supports; macro over those classes.
+- **cov (CommonLID)**: every line, macro over the supported classes only: CommonLID's leaderboard "cov", in which
+  text of unsupported languages still counts as false positives of the supported ones. Checked: GlotLID v3 on
+  CommonLID (official protocol, normalized input) gives all 60.4 and cov (CommonLID) 68.6 over 96 languages, the
+  CommonLID paper's numbers.
 - **shared**: only the lines whose gold class every compared model supports (printed when several models run).
 - Also per-class precision, recall, F1 and FPR, accuracy, and ECE (15 bins) overall and by input length.
 - Views: `full`, `words5`, `chars20` (random spans seeded by the text, the same for every model).
