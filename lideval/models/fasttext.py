@@ -24,7 +24,7 @@ class FastTextModel(Model):
         if self.repo:
             from huggingface_hub import hf_hub_download
 
-            return hf_hub_download(self.repo, self.filename, token=os.environ.get("HF_TOKEN"))
+            return hf_hub_download(self.repo, self.filename, token=os.environ.get("HF_TOKEN") or None)
         cache = os.path.join(os.path.expanduser("~/.cache/lideval/models"), os.path.basename(self.url))
         if not os.path.exists(cache):
             import urllib.request

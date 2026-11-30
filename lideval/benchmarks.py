@@ -44,7 +44,7 @@ def view(text: str, name: str) -> str:
 def _load(repo, revision, **kw):
     from datasets import load_dataset
 
-    return load_dataset(repo, revision=revision, token=os.environ.get("HF_TOKEN"), **kw)
+    return load_dataset(repo, revision=revision, token=os.environ.get("HF_TOKEN") or None, **kw)
 
 
 class Benchmark:
