@@ -1,0 +1,84 @@
+from lideval.benchmarks import view
+from lideval.labels import Label, Matcher, parse
+from lideval.score import score, shared
+
+
+def L(code):
+    return parse(code)
+
+
+def test_parse_formats():
+    assert parse("__label__eng_Latn") == Label("eng", "Latn")
+    assert parse("fa") == Label("fas")  # ISO 639-1
+    assert parse("per") == Label("fas")  # ISO 639-2B
+    assert parse("zh-Hant") == Label("zho", "Hant")  # BCP-47
+    assert parse("zh-Hant-TW") == Label("zho", "Hant")
+    assert parse("cat_Latn_vale1252") == Label("cat", "Latn")  # FLORES glottocode variant
+    assert parse("ajp_Arab") == Label("apc", "Arab")  # retired code -> its replacement
+    assert parse("iw") == Label("heb")  # old ISO 639-1 code used by CLD3
+    assert parse("un") is None and parse("und") is None and parse("") is None
+    assert parse("und_Latn") == Label("und", "Latn")  # GlotLID's script classes
+    assert parse("dan") == Label("dan")  # not dropped (CommonLID's table turns dan into None)
+
+
+def test_macrolanguage_both_ways():
+    glot = Matcher([L("fas_Arab"), L("eng_Latn")])
+    assert glot.project(L("pes_Arab")) == {L("fas_Arab")}  # gold member, model has the macrolanguage
+    assert glot.project(L("prs_Arab")) == {L("fas_Arab")}
+    split = Matcher([L("arb_Arab"), L("ary_Arab"), L("eng_Latn")])
+    assert split.project(L("ara")) == {L("arb_Arab"), L("ary_Arab")}  # gold macrolanguage, model has members
+    assert split.project(L("fas")) == frozenset()  # unsupported
+
+
+def test_scripts():
+    glot = Matcher([L("cmn_Hani"), L("srp_Cyrl"), L("srp_Latn")])
+    assert glot.project(L("zho_Hans")) == {L("cmn_Hani")}  # member + Hani covers Hans
+    assert glot.project(L("srp_Latn")) == {L("srp_Latn")}  # scripts kept apart when both sides have them
+    cld2 = Matcher([L("zh"), L("sr")])  # unscripted model labels
+    assert cld2.project(L("cmn_Hans")) == {L("zho")}
+    assert cld2.project(L("srp_Cyrl")) == {L("srp")}
+    assert Matcher([L("eng_Latn")]).project(L("eng")) == {L("eng_Latn")}  # unscripted gold (CommonLID)
+
+
+def test_groups_and_official():
+    m = Matcher([L("tgl_Latn"), L("que_Latn"), L("fas_Arab")])
+    assert m.project(L("fil")) == {L("tgl_Latn")}  # matches.json group
+    assert m.project(L("quy")) == {L("que_Latn")}
+    off = Matcher([L("fas_Arab")], "official")
+    assert off.project(L("pes")) == frozenset()  # CommonLID's exact rule
+    assert off.correct(L("fas_Arab"), off.project(L("fas")))
+
+
+def test_score_metrics():
+    lines = [{"text": "a", "gold": ["pes"]}, {"text": "b", "gold": ["pes"]}, {"text": "c", "gold": ["eng"]},
+             {"text": "d", "gold": ["deu"]}]
+    preds = [["fas_Arab", 0.9], ["eng_Latn", 0.6], ["eng_Latn", 0.8], ["eng_Latn", 0.5]]
+    r = score(lines, preds, ["fas_Arab", "eng_Latn"])
+    per = {c["label"]: c for c in r["per_class"]}
+    assert per["pes"]["recall"] == 0.5 and per["pes"]["precision"] == 1.0
+    assert per["eng"]["recall"] == 1.0 and abs(per["eng"]["precision"] - 1 / 3) < 1e-9
+    assert per["deu"]["supported"] is False and r["unsupported"] == ["deu"]
+    assert r["cov"]["classes"] == 2 and r["all"]["classes"] == 3
+    assert abs(r["cov"]["accuracy"] - 2 / 3) < 1e-9 and r["cov"]["lines"] == 3
+    # cov scores only lines of supported gold classes: the deu line predicted eng no longer hurts eng's precision
+    cov = {c["label"]: c for c in r["per_class_cov"]}
+    assert cov["eng"]["precision"] == 0.5 and per["eng"]["precision"] < cov["eng"]["precision"]
+    off = score(lines, preds, ["fas_Arab", "eng_Latn"], "official")
+    assert {c["label"]: c for c in off["per_class"]}["pes"]["supported"] is False
+
+
+def test_multi_gold_and_shared():
+    lines = [{"text": "x", "gold": ["ara", "arb"]}, {"text": "y", "gold": ["eng"]}]
+    r1 = score(lines, [["arb_Arab", 1.0], ["eng_Latn", 1.0]], ["arb_Arab", "eng_Latn"])
+    assert r1["all"]["accuracy"] == 1.0  # correct if any of the line's gold labels matches
+    p2 = [["eng", 1.0], ["eng", 1.0]]
+    r2 = score(lines, p2, ["en"])
+    s = shared({"a": r1, "b": r2}, {"a": (lines, [["arb_Arab", 1.0], ["eng_Latn", 1.0]], ["arb_Arab", "eng_Latn"], "matched", None),
+                                    "b": (lines, p2, ["en"], "matched", None)})
+    assert s["classes"] == ["eng"] and s["b"]["lines"] == 1 and s["b"]["macro_f1"] == 1.0
+
+
+def test_views_deterministic():
+    t = "one two three four five six seven eight nine ten"
+    assert view(t, "words5") == view(t, "words5") and len(view(t, "words5").split()) == 5
+    assert len(view(t, "chars20")) == 20 and view("short", "chars20") == "short"

@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "lid-eval"
+version = "0.1.0"
+description = "Evaluate language identifiers on UDHR-LID, CommonLID, FLORES+, SmolSent and BOUQuET."
+readme = "README.md"
+license = { text = "MIT" }
+requires-python = ">=3.9"
+dependencies = ["datasets>=2.18", "huggingface_hub>=0.24", "regex"]
+
+[project.optional-dependencies]
+fasttext = ["fasttext-turbo"]
+cld2 = ["pycld2"]
+cld3 = ["gcld3"]
+langid = ["py3langid"]
+lingua = ["lingua-language-detector"]
+franc = ["pyfranc"]
+all = ["fasttext-turbo", "pycld2", "py3langid", "lingua-language-detector", "pyfranc"]
+test = ["pytest"]
+
+[project.scripts]
+lid-eval = "lideval.cli:main"
+
+[tool.setuptools]
+packages = ["lideval", "lideval.models"]
+
+[tool.setuptools.package-data]
+lideval = ["matches.json", "data/*.tab"]
