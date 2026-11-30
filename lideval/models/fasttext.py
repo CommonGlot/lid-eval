@@ -13,9 +13,9 @@ class FastTextModel(Model):
 
     batch_size = 20000  # fastText-turbo scores a list in one call (threads share it)
 
-    def __init__(self, name, repo=None, filename=None, url=None, path=None, description="", normalize=True):
+    def __init__(self, name, repo=None, filename=None, url=None, path=None, description=""):
         self.name, self.repo, self.filename, self.url, self.path = name, repo, filename, url, path
-        self.description, self.normalize = description, normalize
+        self.description = description
         self.model = None
 
     def _file(self):

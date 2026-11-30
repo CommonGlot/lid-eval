@@ -8,7 +8,6 @@ class CLD3(Model):
     name = "cld3"
     description = "Compact Language Detector 3 (gcld3)"
     requires = "gcld3"
-    normalize = False
     # gcld3 has no API for its label set; these are the 107 outputs of its model (google/cld3 README)
     LABELS = ("af am ar bg bg-Latn bn bs ca ceb co cs cy da de el el-Latn en eo es et eu fa fi fil fr fy ga gd gl gu "
               "ha haw hi hi-Latn hmn hr ht hu hy id ig is it iw ja ja-Latn jv ka kk km kn ko ku ky la lb lo lt lv mg "

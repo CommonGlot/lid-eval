@@ -43,6 +43,9 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 - **shared**: only the lines whose gold class every compared model supports (printed when several models run).
 - Also per-class precision, recall, F1 and FPR, accuracy, and ECE (15 bins) overall and by input length.
 - Views: `full`, `words5`, `chars20` (random spans seeded by the text, the same for every model).
+- Input: every model gets the same text. `--normalize commonlid` (default) applies the CommonLID / OpenLID-v2
+  cleaner (one line, lowercase, no punctuation or digits) for all models, as CommonLID does for nearly all of them;
+  `--normalize none` gives all models the raw text.
 - Speed: each prediction run writes `.speed.json` with the lines per second of the model's prediction alone: loading
   (a one-time cost) and input normalization (the CommonLID cleaner some models get) are not part of it; the
   normalization time is recorded apart as `preprocessing_seconds`. `--threads N` for models that can use threads,

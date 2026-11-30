@@ -38,7 +38,7 @@ class Model:
 
     name = ""
     description = ""
-    normalize = True  # apply commonlid_normalize before predicting (as CommonLID does)
+    normalize = "commonlid"  # input normalization, the same for every model in a run (set by the CLI's --normalize)
     batch_size = 1000
     requires = ""  # pip package(s) needed, shown in errors
 
@@ -63,7 +63,7 @@ class Model:
         self.timing = {"normalize": 0.0, "predict": 0.0}
         for i in range(0, len(texts), self.batch_size):
             chunk = texts[i:i + self.batch_size]
-            if self.normalize:
+            if self.normalize == "commonlid":
                 t = time.perf_counter()
                 chunk = [commonlid_normalize(x) for x in chunk]
                 self.timing["normalize"] += time.perf_counter() - t

@@ -8,7 +8,6 @@ class Lingua(Model):
     name = "lingua"
     description = "lingua (75 languages, all loaded, high accuracy mode)"
     requires = "lingua-language-detector"
-    normalize = False
     batch_size = 5000
 
     def __init__(self):

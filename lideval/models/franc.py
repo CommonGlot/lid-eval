@@ -8,7 +8,6 @@ class Franc(Model):
     name = "pyfranc"
     description = "franc (pyfranc; trained on UDHR, so not scored there)"
     requires = "pyfranc"
-    normalize = False
 
     def native_labels(self):
         franc = need("pyfranc.franc", "pyfranc")

@@ -9,7 +9,6 @@ class LangId(Model):
     name = "langid"
     description = "langid.py (py3langid, 142 classes in py3langid's current model)"
     requires = "py3langid"
-    normalize = False
 
     def __init__(self):
         self.ident = None

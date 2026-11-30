@@ -8,7 +8,6 @@ class CLD2(Model):
     name = "cld2"
     description = "Compact Language Detector 2 (pycld2)"
     requires = "pycld2"
-    normalize = False
 
     def native_labels(self):
         cld2 = need("pycld2", "pycld2")

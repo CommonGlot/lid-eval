@@ -25,7 +25,7 @@ def log(*a):
 
 
 def predictions(model, bench, view, out: Path, lines):
-    path = out / "preds" / model.name.replace("/", "_").replace(":", "_") / bench.id / f"{view}.jsonl"
+    path = out / "preds" / model.name.replace("/", "_").replace(":", "_") / bench.id / f"{view}.{model.normalize}.jsonl"
     texts = [B.view(l["text"], view) for l in lines]
     if path.exists():
         cached = [json.loads(x) for x in open(path, encoding="utf-8")]
@@ -55,6 +55,7 @@ def run(a):
     models = [M.get(m) for m in a.model]
     for m in models:
         m.threads = a.threads
+        m.normalize = a.normalize  # the same input for every model
     benches = [B.get(b) for b in (a.benchmark or B.DEFAULT)]
     table = []
     for bench in benches:
@@ -70,8 +71,8 @@ def run(a):
                     labels = model.native_labels()
                     r = score(lines, preds, labels, protocol, texts)
                     data[model.name] = (lines, preds, labels, protocol, texts)
-                    r.update(model=model.name, benchmark=bench.id, view=view)
-                    p = out / "scores" / f"{model.name.replace('/', '_').replace(':', '_')}__{bench.id}__{view}__{protocol}.json"
+                    r.update(model=model.name, benchmark=bench.id, view=view, normalize=a.normalize)
+                    p = out / "scores" / f"{model.name.replace('/', '_').replace(':', '_')}__{bench.id}__{view}__{protocol}__{a.normalize}.json"
                     p.parent.mkdir(parents=True, exist_ok=True)
                     p.write_text(json.dumps(r, indent=1, ensure_ascii=False) + "\n")
                     results[model.name] = r
@@ -81,7 +82,8 @@ def run(a):
                     for name in results:
                         results[name]["shared"] = s[name]
                     table.append((bench.id, view, protocol, "__shared__", s))
-    report = render(table)
+    report = (f"Input: {'CommonLID-normalized text' if a.normalize == 'commonlid' else 'raw text'} for every model; "
+              f"{a.threads} thread(s).\n\n" + render(table))
     (out / "report.md").write_text(report)
     print(report)
 
@@ -126,6 +128,8 @@ def main(argv=None):
     r.add_argument("--protocol", nargs="+", default=["matched", "official"], choices=["matched", "official"])
     r.add_argument("--out", default="results")
     r.add_argument("--threads", type=int, default=1, help="threads for models that use them (fastText); default 1")
+    r.add_argument("--normalize", choices=["commonlid", "none"], default="commonlid",
+                   help="input for every model: the CommonLID cleaner (lowercase, no punctuation/digits; default) or raw")
     a = p.parse_args(argv)
     if a.cmd == "list":
         print("models:")
