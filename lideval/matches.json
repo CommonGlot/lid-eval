@@ -1,0 +1,137 @@
+{
+  "_about": "Every matching decision of lid-eval that the ISO 639-3 tables do not make by themselves, each with its reason. See lideval/labels.py for how they are applied.",
+  "code_fixes": {
+    "_about": "Model output codes that are not ISO codes or mean another language; applied when any code is parsed.",
+    "iw": "heb",
+    "in": "ind",
+    "ji": "yid",
+    "jw": "jav",
+    "mo": "ron",
+    "sh": "hbs",
+    "bh": "bho",
+    "ber": "tzm"
+  },
+  "groups": [
+    {
+      "codes": [
+        "fil",
+        "tgl"
+      ],
+      "reason": "Filipino is the standardized form of Tagalog; ISO lists them separately and no macrolanguage links them"
+    },
+    {
+      "codes": [
+        "tzm",
+        "zgh"
+      ],
+      "reason": "FLORES-200 tzm_Tfng is FLORES+ zgh_Tfng; the GlotLID corpus merges tzm into zgh"
+    },
+    {
+      "codes": [
+        "est",
+        "ekk"
+      ],
+      "reason": "FLORES and most systems' Estonian is Standard Estonian (ekk)"
+    },
+    {
+      "codes": [
+        "fit",
+        "fkv"
+      ],
+      "reason": "the GlotLID corpus merges Kven into fit (fit_Latn_*+fkv)"
+    },
+    {
+      "codes": [
+        "tet",
+        "tdt"
+      ],
+      "reason": "the GlotLID corpus merges Tetun Dili into tet (tet_Latn_*+tdt)"
+    },
+    {
+      "codes": [
+        "zsm",
+        "zlm"
+      ],
+      "reason": "the GlotLID corpus merges Malay (zlm) into zsm"
+    },
+    {
+      "codes": [
+        "que",
+        "qug",
+        "quh",
+        "qul",
+        "quy",
+        "quz",
+        "qva",
+        "qvc",
+        "qvh",
+        "qvm",
+        "qvn",
+        "qwh",
+        "qxn",
+        "qxu"
+      ],
+      "reason": "the GlotLID corpus merges the Quechua varieties into que_Latn (que_Latn_*+CODE); que is also their macrolanguage"
+    }
+  ],
+  "script_groups": {
+    "_about": "A script code that covers others: a model label in Hani is correct for gold Hans or Hant.",
+    "Hani": [
+      "Hans",
+      "Hant"
+    ],
+    "Jpan": [
+      "Hani",
+      "Hira",
+      "Kana"
+    ],
+    "Kore": [
+      "Hang",
+      "Hani"
+    ]
+  },
+  "trained_on": {
+    "_about": "Model -> benchmarks it was trained on: shown as '--' and left out of comparisons.",
+    "pyfranc": [
+      "udhr",
+      "udhr-corrected"
+    ],
+    "glotlid-v1": [
+      "flores-dev"
+    ],
+    "glotlid-v2": [
+      "flores-dev"
+    ],
+    "glotlid-v3": [
+      "flores-dev"
+    ],
+    "glotlid-v4": [
+      "flores-dev"
+    ],
+    "glotlid-v4-small": [
+      "flores-dev"
+    ]
+  },
+  "benchmark_relabels": {
+    "_about": "Gold labels a cleaned benchmark version changes, with the evidence. Official versions keep the published labels.",
+    "commonlid-cleaned": {
+      "lin": {
+        "to": "gkn",
+        "reason": "the 55 lin lines are Gokana (from jw.org/gkn; 99-100% of their words in Gokana data); every model misses them as lin"
+      }
+    },
+    "smolsent-cleaned": {
+      "kon": {
+        "to": "ktu",
+        "reason": "SmolSent kon text is Kituba (Kikongo ya Leta), not Kongo"
+      }
+    }
+  },
+  "benchmark_notes": {
+    "commonlid": "Known problems (kept in the official version): ~703 lines with no letters; 1,721 texts stored several times under different gold labels (macrolanguage and member, e.g. ara/arb), so every model is wrong on at least one row; mixed macrolanguage and individual codes (ara/arb, zho/cmn, msa/zsm, swa/swh, uzb/uzs, fas without pes/prs); lin lines are Gokana; crh lines include Karakalpak and Kazan Tatar Wikipedia text (125 + 75 lines by page); English boilerplate under other labels. The cleaned version drops letterless lines, relabels lin -> gkn and keeps each text once with all its gold labels (correct if any matches).",
+    "udhr": "Published cis-lmu/udhr-lid (as CommonLID uses it). Known label problems are fixed in udhr-corrected: krl is Livvi (olo), pcd is Walloon (wln), nbl -> nde, tzm -> kab, 233 oci lines are Franco-Provencal (frp), kwi '+' -> ɨ.",
+    "smolsent": "SmolSent kon is Kituba (ktu); several codes are macrolanguages (aka, aym, din, ful, grn, kau, kon, mlg, orm, swa, nep, zho). Yoruba text is NFD-decomposed in the source.",
+    "flores-devtest": "FLORES+ devtest. Part of it (19 Indic languages) also appears in the Bhasa-Abhijnaanam source that GlotLID's corpus used before 2026-11-14; FLORES dev is in GlotLID's training data, so only devtest is scored for GlotLID.",
+    "bouquet": "BOUQuET (facebook/bouquet): human-translated, domain-diverse, script-aware labels; English is only the translation target and is added once per sentence; arz_Arab is code-switched with MSA."
+  }
+}
