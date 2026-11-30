@@ -40,13 +40,12 @@ def predictions(model, bench, view, out: Path, lines):
         for l, p in zip(lines, preds):
             f.write(json.dumps({"id": l["id"], "pred": list(p) if p else None}, ensure_ascii=False) + "\n")
     n = len(lines)
-    speed = {"lines": n, "threads": model.threads, "normalize_seconds": round(tm["normalize"], 4),
-             "predict_seconds": round(tm["predict"], 4),
-             "lines_per_second_model": round(n / max(tm["predict"], 1e-9)),
-             "lines_per_second_with_normalizer": round(n / max(tm["predict"] + tm["normalize"], 1e-9))}
+    # speed = the model's prediction only (no loading, no input normalization); preprocessing is recorded apart
+    speed = {"lines": n, "threads": model.threads, "predict_seconds": round(tm["predict"], 4),
+             "lines_per_second": round(n / max(tm["predict"], 1e-9)),
+             "preprocessing_seconds": round(tm["normalize"], 4)}
     path.with_suffix(".speed.json").write_text(json.dumps(speed) + "\n")
-    log(f"  model {speed['lines_per_second_model']:,} lines/s"
-        + (f", with the CommonLID normalizer {speed['lines_per_second_with_normalizer']:,}" if model.normalize else ""))
+    log(f"  {speed['lines_per_second']:,} lines/s")
     return [list(p) if p else None for p in preds], texts
 
 
