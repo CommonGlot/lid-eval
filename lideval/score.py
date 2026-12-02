@@ -14,11 +14,25 @@ Summaries (each computed from its own lines, as in the CommonLID and GlotLID pap
   shared  (shared()) only the lines whose gold class every compared model supports
   accuracy (all and cov lines), and calibration: ECE (15 bins of the top probability) over covered lines, overall and
   by input length (characters: 1-10, 11-20, 21-40, 41-80, 81-160, 161+).
+
+Protocols: "matched" and "official" (labels.Matcher), and "group": the matched protocol after mapping every code of a
+family in matches.json (e.g. bos/hrv/srp/cnr/hbs -> hbs) to the family, in the gold labels, the model's labels and its
+predictions, so a Bosnian line answered Croatian counts as correct.
 """
 from collections import defaultdict
 from typing import Dict, Iterable, List, Optional
 
-from .labels import Label, Matcher, parse
+from .labels import Label, Matcher, family, parse
+
+
+def _to_family(code: str) -> str:
+    l = parse(code)
+    if l is None:
+        return code
+    f = family(l.lang)
+    if f is None:
+        return code
+    return f + ("_" + l.script if l.script else "")
 
 LENGTH_BINS = (10, 20, 40, 80, 160, 1 << 30)
 
@@ -45,6 +59,15 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
     """lines: benchmark lines ({gold: [...]}); preds: [native_code, prob] or None per line; texts: the inputs scored
     (for length bins). Returns per-class metrics and the all/cov summaries. With `only` (a set of gold labels) only
     the lines with a gold label in it are scored (used for cov and shared)."""
+    if protocol == "group":
+        lines = [dict(l, gold=sorted({_to_family(g) for g in l["gold"]})) for l in lines]
+        preds = [[_to_family(p[0]), *p[1:]] if p else p for p in preds]
+        model_labels = sorted({_to_family(c) for c in model_labels})
+        if only is not None:
+            only = {_to_family(g) for g in only}
+        r = score(lines, preds, model_labels, "matched", texts, only)
+        r["protocol"] = "group"
+        return r
     if only is not None:
         keep = [i for i, l in enumerate(lines) if any(g in only for g in l["gold"])]
         lines = [lines[i] for i in keep]

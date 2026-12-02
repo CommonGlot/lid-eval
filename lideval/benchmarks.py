@@ -87,6 +87,21 @@ class Benchmark:
         return matches().get("benchmark_notes", {}).get(self.id.replace("-cleaned", "").replace("-corrected", ""), "")
 
 
+def merge_same_text(rows: Iterator[dict]) -> List[dict]:
+    """One line per distinct text, with the gold labels of all its copies (a text given under two labels, e.g. the same
+    sentence in the Bosnian and the Croatian translation, is then correct for either)."""
+    by_text: Dict[str, dict] = {}
+    for r in rows:
+        k = " ".join(r["text"].split())
+        if k in by_text:
+            for g in r["gold"]:
+                if g not in by_text[k]["gold"]:
+                    by_text[k]["gold"].append(g)
+        else:
+            by_text[k] = dict(r, gold=list(r["gold"]))
+    return list(by_text.values())
+
+
 class UDHR(Benchmark):
     id = "udhr"
     source = "cis-lmu/udhr-lid"
@@ -101,7 +116,11 @@ class UDHR(Benchmark):
 class UDHRCorrected(UDHR):
     id = "udhr-corrected"
     revision = "81060753e62de7fb42591af9e915c1b30fb6bd37"  # relabels with evidence, see the dataset card
-    description = "UDHR-LID with corrected labels (krl->olo, pcd->wln, nbl->nde, tzm->kab, oci Franco-Provencal lines)"
+    description = ("UDHR-LID with corrected labels (krl->olo, pcd->wln, nbl->nde, tzm->kab, oci Franco-Provencal lines); "
+                   "identical sentences of different translations merged with all their labels")
+
+    def rows(self):
+        return merge_same_text(super().rows())
 
 
 class FloresDevtest(Benchmark):
@@ -115,6 +134,14 @@ class FloresDevtest(Benchmark):
         for r in _load(self.source, self.revision, split=self.split):
             yield {"id": f"{r['iso_639_3']}_{r['iso_15924']}_{r.get('glottocode') or ''}_{r['id']}",
                    "text": r["text"], "gold": [f"{r['iso_639_3']}_{r['iso_15924']}"]}
+
+
+class FloresDevtestCleaned(FloresDevtest):
+    id = "flores-devtest-cleaned"
+    description = "FLORES+ devtest, identical sentences of different translations merged with all their labels"
+
+    def rows(self):
+        return merge_same_text(super().rows())
 
 
 class FloresDev(FloresDevtest):
@@ -209,16 +236,26 @@ class Bouquet(Benchmark):
             yield {"id": f"eng_Latn:{uid}", "text": text, "gold": ["eng_Latn"]}
 
 
+class BouquetCleaned(Bouquet):
+    id = "bouquet-cleaned"
+    description = ("BOUQuET test, sentence level, identical sentences of different translations merged with all their "
+                   "labels (e.g. 59 of the Bosnian and Croatian sentences are the same text)")
+
+    def rows(self):
+        return merge_same_text(super().rows())
+
+
 class BouquetParagraph(Bouquet):
     id = "bouquet-paragraph"
     config = "paragraph_level"
     description = "BOUQuET test, paragraph level (3-6 sentences): longer inputs"
 
 
-BENCHMARKS = {b.id: b for b in (UDHR(), UDHRCorrected(), FloresDevtest(), FloresDev(), CommonLID(), CommonLIDCleaned(),
-                                SmolSent(), SmolSentCleaned(), Bouquet(), BouquetParagraph())}
-DEFAULT = ["udhr", "udhr-corrected", "flores-devtest", "commonlid", "commonlid-cleaned", "smolsent",
-           "smolsent-cleaned", "bouquet"]
+BENCHMARKS = {b.id: b for b in (UDHR(), UDHRCorrected(), FloresDevtest(), FloresDevtestCleaned(), FloresDev(),
+                                CommonLID(), CommonLIDCleaned(), SmolSent(), SmolSentCleaned(), Bouquet(),
+                                BouquetCleaned(), BouquetParagraph())}
+DEFAULT = ["udhr", "udhr-corrected", "flores-devtest", "flores-devtest-cleaned", "commonlid", "commonlid-cleaned",
+           "smolsent", "smolsent-cleaned", "bouquet", "bouquet-cleaned"]
 
 
 def get(name: str) -> Benchmark:

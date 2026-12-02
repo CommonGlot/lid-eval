@@ -88,3 +88,18 @@ def test_local_model_names_differ():
     from lideval.models.fasttext import from_path
     a, b = from_path("runs/a/model.bin"), from_path("runs/b/model.bin")
     assert a.name != b.name and a.name == "fasttext:a/model.bin"
+
+
+def test_group_protocol_and_merge():
+    from lideval.benchmarks import merge_same_text
+    rows = merge_same_text([{"id": "1", "text": "Isti  tekst.", "gold": ["bos_Latn"]},
+                            {"id": "2", "text": "Isti tekst.", "gold": ["hrv_Latn"]},
+                            {"id": "3", "text": "Drugi.", "gold": ["srp_Latn"]}])
+    assert len(rows) == 2 and rows[0]["gold"] == ["bos_Latn", "hrv_Latn"]
+    lines = [{"text": "a", "gold": ["bos_Latn"]}, {"text": "b", "gold": ["srp_Latn"]}, {"text": "c", "gold": ["eng_Latn"]}]
+    preds = [["hrv_Latn", 0.9], ["bos_Latn", 0.8], ["eng_Latn", 0.9]]
+    labels = ["bos_Latn", "hrv_Latn", "srp_Latn", "eng_Latn"]
+    strict = score(lines, preds, labels, "matched")
+    group = score(lines, preds, labels, "group")
+    assert strict["all"]["accuracy"] < 1.0 and group["all"]["accuracy"] == 1.0
+    assert {c["label"] for c in group["per_class"]} == {"hbs_Latn", "eng_Latn"} and group["protocol"] == "group"
