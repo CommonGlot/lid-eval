@@ -82,3 +82,9 @@ def test_views_deterministic():
     t = "one two three four five six seven eight nine ten"
     assert view(t, "words5") == view(t, "words5") and len(view(t, "words5").split()) == 5
     assert len(view(t, "chars20")) == 20 and view("short", "chars20") == "short"
+
+
+def test_local_model_names_differ():
+    from lideval.models.fasttext import from_path
+    a, b = from_path("runs/a/model.bin"), from_path("runs/b/model.bin")
+    assert a.name != b.name and a.name == "fasttext:a/model.bin"

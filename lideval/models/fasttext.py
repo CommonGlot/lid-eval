@@ -67,5 +67,8 @@ register(FastTextModel("lid176", url="https://dl.fbaipublicfiles.com/fasttext/su
 
 
 def from_path(path: str) -> FastTextModel:
-    """`fasttext:PATH` on the command line: any local fastText model (e.g. one trained with lid-train)."""
-    return FastTextModel(f"fasttext:{os.path.basename(path)}", path=path, description=path)
+    """`fasttext:PATH` on the command line: any local fastText model (e.g. one trained with lid-train). The name has the
+    file's folder too (lid-train writes every run to RUN/model.bin), so two runs never share a name or cached predictions."""
+    full = os.path.abspath(path)
+    return FastTextModel(f"fasttext:{os.path.basename(os.path.dirname(full))}/{os.path.basename(full)}", path=path,
+                         description=path)
