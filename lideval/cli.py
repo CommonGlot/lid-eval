@@ -53,6 +53,10 @@ def run(a):
     out = Path(a.out)
     trained = {k: v for k, v in matches().get("trained_on", {}).items() if k != "_about"}
     models = [M.get(m) for m in a.model]
+    names = [m.name for m in models]
+    if len(set(names)) < len(names):
+        raise SystemExit(f"two models have the same name ({', '.join(sorted({n for n in names if names.count(n) > 1}))}); "
+                         "their cached predictions would mix. Rename or move one of the files.")
     for m in models:
         m.threads = a.threads
         m.normalize = a.normalize  # the same input for every model
