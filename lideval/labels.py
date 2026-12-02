@@ -123,6 +123,14 @@ def _groups() -> Dict[str, Set[str]]:
     return out
 
 
+def family(lang: str) -> Optional[str]:
+    """The family code of a language for the group protocol (matches.json "families"), or None."""
+    for fam, codes in matches().get("families", {}).items():
+        if fam != "_about" and lang in codes:
+            return fam
+    return None
+
+
 def _script_set(script: Optional[str]) -> Set[Optional[str]]:
     if script is None:
         return {None}

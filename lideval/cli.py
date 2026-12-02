@@ -130,7 +130,7 @@ def main(argv=None):
     r.add_argument("-m", "--model", action="append", required=True, help="model name or fasttext:PATH (repeatable)")
     r.add_argument("-b", "--benchmark", action="append", help=f"benchmark (repeatable; default {' '.join(B.DEFAULT)})")
     r.add_argument("--views", nargs="+", default=["full"], choices=B.VIEWS)
-    r.add_argument("--protocol", nargs="+", default=["matched", "official"], choices=["matched", "official"])
+    r.add_argument("--protocol", nargs="+", default=["matched", "official", "group"], choices=["matched", "official", "group"])
     r.add_argument("--out", default="results")
     r.add_argument("--threads", type=int, default=1, help="threads for models that use them (fastText); default 1")
     r.add_argument("--normalize", choices=["commonlid", "none"], default="commonlid",

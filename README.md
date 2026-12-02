@@ -35,6 +35,11 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
   GlotLID, not for CLD2); `Hani` covers `Hans`/`Hant`. A gold label with no projection is unsupported.
 - **official**: CommonLID's rule, exact ISO 639-3 equality without scripts (but Danish is kept: CommonLID's code table
   turns `dan` into "undetermined").
+- **group**: matched, after mapping each family in `matches.json` (`families`) to one code, in the gold labels, the
+  model's labels and its predictions. Now one family: Bosnian, Croatian, Montenegrin, Serbian and `hbs` → `hbs`.
+  Many single sentences of these standards cannot be told apart (on FLORES+ devtest 90% of the Bosnian lines carry no
+  marker that rules out Croatian; native speakers disagree too, Miletić & Miletić 2024), so the strict per-language
+  scores are read next to the group score.
 
 ## Scores
 
@@ -62,12 +67,14 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 | Name | Source (pinned) | Notes |
 |---|---|---|
 | `udhr` | `cis-lmu/udhr-lid` @ 6908db2 | as published (and as CommonLID uses it) |
-| `udhr-corrected` | `cis-lmu/udhr-lid` @ 8106075 | labels corrected with evidence (krl→olo, pcd→wln, nbl→nde, tzm→kab, Franco-Provençal lines) |
+| `udhr-corrected` | `cis-lmu/udhr-lid` @ 8106075 | labels corrected with evidence (krl→olo, pcd→wln, nbl→nde, tzm→kab, Franco-Provençal lines); a sentence that several translations share is one line with all their labels |
 | `flores-devtest`, `flores-dev` | `openlanguagedata/flores_plus` @ 6a4c3d5 | dev is in GlotLID's training data |
+| `flores-devtest-cleaned` | same | a sentence that several translations share is one line with all their labels |
 | `commonlid` | `commoncrawl/CommonLID` @ 1ab8feb | official, as in the CommonLID paper |
 | `commonlid-cleaned` | same | letterless lines dropped, `lin`→`gkn` (the lines are Gokana), each text once with all its gold labels (correct if any matches) |
 | `smolsent`, `smolsent-cleaned` | `google/smol` @ 43939e4 | every SmolSent target sentence; cleaned: `kon`→`ktu` (Kituba) |
 | `bouquet`, `bouquet-paragraph` | `facebook/bouquet` @ d94056e | test split; English added once per sentence |
+| `bouquet-cleaned` | same | a sentence that several translations share is one line with all their labels (59 Bosnian and Croatian sentences are the same text) |
 
 Known problems of each benchmark are listed in `matches.json` (`benchmark_notes`), e.g. CommonLID's 1,721 texts
 stored under several labels and its `crh` lines from Karakalpak and Tatar Wikipedia. Benchmark terms allow evaluation
