@@ -72,7 +72,7 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 | `flores-devtest-cleaned` | same | a sentence that several translations share is one line with all their labels |
 | `commonlid` | `commoncrawl/CommonLID` @ 1ab8feb | official, as in the CommonLID paper |
 | `commonlid-cleaned` | same | letterless lines dropped, `lin`→`gkn` (the lines are Gokana), each text once with all its gold labels (correct if any matches) |
-| `smolsent`, `smolsent-cleaned` | `google/smol` @ 43939e4 | every SmolSent target sentence; cleaned: `kon`→`ktu` (Kituba) |
+| `smolsent`, `smolsent-cleaned` | `google/smol` @ 43939e4 | every SmolSent target sentence; cleaned: `kon`→`ktu` (Kituba), `ber`→`kab` (Kabyle) |
 | `bouquet`, `bouquet-paragraph` | `facebook/bouquet` @ d94056e | test split; English added once per sentence |
 | `bouquet-cleaned` | same | a sentence that several translations share is one line with all their labels (59 Bosnian and Croatian sentences are the same text) |
 
