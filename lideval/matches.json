@@ -121,6 +121,10 @@
    }
   },
   "smolsent-cleaned": {
+   "ber": {
+    "to": "kab",
+    "reason": "SmolSent ber-Latn text is Kabyle (Kabyle Latin spelling: yettilin, yeččur, lḥal, ɣ, ɛ); lid-eval's code fix ber -> tzm would score it as Central Atlas Tamazight"
+   },
    "kon": {
     "to": "ktu",
     "reason": "SmolSent kon text is Kituba (Kikongo ya Leta), not Kongo"
