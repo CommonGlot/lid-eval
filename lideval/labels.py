@@ -172,8 +172,10 @@ class Matcher:
         if self.protocol == "official":
             return frozenset(self.by_lang.get(gold.lang, set()))
         s = gold.script
-        for step in (lambda: {gold.lang}, lambda: {macro(gold.lang)} - {None}, lambda: members(gold.lang),
-                     lambda: _groups().get(gold.lang, set())):
+        # a gold label and the codes matches.json groups with it are one language: all are correct (gold tzm with
+        # model labels tzm_Arab and zgh_Tfng: both), so the first step is the code plus its group
+        for step in (lambda: {gold.lang} | _groups().get(gold.lang, set()), lambda: {macro(gold.lang)} - {None},
+                     lambda: members(gold.lang)):
             found = set()
             for lang in step():
                 found |= self._with_script(lang, s)

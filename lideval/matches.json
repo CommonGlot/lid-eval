@@ -122,7 +122,11 @@
   },
   "smolsent-cleaned": {
    "ber": {
-    "to": "kab",
+    "to": "kab_Tfng",
+    "reason": "SmolSent ber (no script code) is the same Kabyle sentences in Tifinagh (ⴷⴻⴳ ⵍⵡⴻⵇⵜ = deg lweqt); without the script, ber -> tzm would score it as Central Atlas Tamazight in any script"
+   },
+   "ber-Latn": {
+    "to": "kab_Latn",
     "reason": "SmolSent ber-Latn text is Kabyle (Kabyle Latin spelling: yettilin, yeččur, lḥal, ɣ, ɛ); lid-eval's code fix ber -> tzm would score it as Central Atlas Tamazight"
    },
    "kon": {

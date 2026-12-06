@@ -185,6 +185,17 @@ class CommonLIDCleaned(CommonLID):
         yield from by_text.values()
 
 
+def relabel_code(tl: str, relabel: dict) -> str:
+    """A cleaned benchmark's gold label: relabel by the full label first (SmolSent ber and ber-Latn are different
+    files), then by the language code; a relabel without a script keeps the label's script (kon-Latn -> ktu_Latn)."""
+    if tl in relabel:
+        return relabel[tl]
+    base, _, scr = tl.replace("-", "_").partition("_")
+    if base in relabel:
+        return relabel[base] + ("_" + scr if scr else "")
+    return tl
+
+
 class SmolSent(Benchmark):
     id = "smolsent"
     source = "google/smol"
@@ -208,14 +219,13 @@ class SmolSent(Benchmark):
                 if not text or not tl or (text, tl) in seen:
                     continue
                 seen.add((text, tl))
-                base = tl.replace("-", "_").split("_")[0]
-                code = relabel.get(base, tl)
+                code = relabel_code(tl, relabel)
                 yield {"id": f"{fname}:{j}", "text": text, "gold": [code]}
 
 
 class SmolSentCleaned(SmolSent):
     id = "smolsent-cleaned"
-    description = "SmolSent with kon -> ktu (the kon text is Kituba)"
+    description = "SmolSent with kon -> ktu (the kon text is Kituba) and ber -> kab (the ber files are Kabyle, Latin and Tifinagh)"
     relabel_key = "smolsent-cleaned"
 
 

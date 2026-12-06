@@ -30,6 +30,24 @@ def test_macrolanguage_both_ways():
     assert split.project(L("fas")) == frozenset()  # unsupported
 
 
+
+def test_groups_join_the_code():
+    # SmolSent "ber" (code fix -> tzm, no script): tzm_Arab must not hide the zgh_Tfng it is grouped with
+    m = Matcher([L("tzm_Arab"), L("zgh_Tfng"), L("kab_Latn")])
+    assert m.project(L("ber")) == {L("tzm_Arab"), L("zgh_Tfng")}
+    assert m.project(L("tzm_Tfng")) == {L("zgh_Tfng")}
+    assert Matcher([L("zgh_Tfng")]).project(L("ber")) == {L("zgh_Tfng")}
+
+
+def test_smolsent_relabel_keeps_script():
+    from lideval.benchmarks import relabel_code
+    from lideval.labels import matches
+    r = {k: v["to"] for k, v in matches()["benchmark_relabels"]["smolsent-cleaned"].items() if k != "_about"}
+    relabel = lambda tl: relabel_code(tl, r)
+    assert relabel("ber") == "kab_Tfng" and relabel("ber-Latn") == "kab_Latn"
+    assert relabel("kon") == "ktu" and relabel("kon-Latn") == "ktu_Latn" and relabel("eng") == "eng"
+
+
 def test_scripts():
     glot = Matcher([L("cmn_Hani"), L("srp_Cyrl"), L("srp_Latn")])
     assert glot.project(L("zho_Hans")) == {L("cmn_Hani")}  # member + Hani covers Hans
