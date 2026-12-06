@@ -39,6 +39,18 @@ def test_groups_join_the_code():
     assert Matcher([L("zgh_Tfng")]).project(L("ber")) == {L("zgh_Tfng")}
 
 
+
+def test_quechua_groups():
+    # split corpus (2026-12-08): quz is merged into quy_Latn; qvc is its own label; old models with que_Latn still match
+    new = Matcher([L("quy_Latn"), L("qvn_Latn"), L("qxn_Latn"), L("qvm_Latn"), L("qvc_Latn"), L("qug_Latn")])
+    assert new.project(L("quz_Latn")) == {L("quy_Latn")}
+    assert new.project(L("qvh_Latn")) == {L("qxn_Latn")} and new.project(L("qva_Latn")) == {L("qvn_Latn")}
+    assert new.project(L("qvm_Latn")) == {L("qvm_Latn")}
+    assert new.project(L("qvc_Latn")) == {L("qvc_Latn")}
+    old = Matcher([L("que_Latn"), L("eng_Latn")])
+    assert old.project(L("quz_Latn")) == {L("que_Latn")} and old.project(L("qvc_Latn")) == {L("que_Latn")}
+
+
 def test_smolsent_relabel_keeps_script():
     from lideval.benchmarks import relabel_code
     from lideval.labels import matches

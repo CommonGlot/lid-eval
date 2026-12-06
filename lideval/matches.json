@@ -56,22 +56,35 @@
   },
   {
    "codes": [
-    "que",
-    "qug",
-    "quh",
-    "qul",
     "quy",
     "quz",
-    "qva",
-    "qvc",
-    "qvh",
-    "qvm",
-    "qvn",
-    "qwh",
-    "qxn",
-    "qxu"
+    "quh",
+    "qul"
    ],
-   "reason": "the GlotLID corpus merges the Quechua varieties into que_Latn (que_Latn_*+CODE); que is also their macrolanguage"
+   "reason": "the GlotLID corpus merges these Quechua varieties into quy_Latn (they mix on FLORES, BOUQuET and UDHR); other Quechua varieties are their own labels"
+  },
+  {
+   "codes": [
+    "qug",
+    "qup",
+    "qvs"
+   ],
+   "reason": "the GlotLID corpus merges these Quechua varieties into qug_Latn (they mix on FLORES, BOUQuET and UDHR); other Quechua varieties are their own labels"
+  },
+  {
+   "codes": [
+    "qxn",
+    "qub",
+    "qvh"
+   ],
+   "reason": "the GlotLID corpus merges these Quechua varieties into qxn_Latn (they mix on FLORES, BOUQuET and UDHR); other Quechua varieties are their own labels"
+  },
+  {
+   "codes": [
+    "qvn",
+    "qva"
+   ],
+   "reason": "the GlotLID corpus merges these Quechua varieties into qvn_Latn (they mix on FLORES, BOUQuET and UDHR); other Quechua varieties are their own labels"
   }
  ],
  "script_groups": {
