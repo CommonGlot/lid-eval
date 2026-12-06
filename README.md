@@ -67,14 +67,14 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 | Name | Source (pinned) | Notes |
 |---|---|---|
 | `udhr` | `cis-lmu/udhr-lid` @ 6908db2 | as published (and as CommonLID uses it) |
-| `udhr-corrected` | `cis-lmu/udhr-lid` @ 8106075 | labels corrected with evidence (krl→olo, pcd→wln, nbl→nde, tzm→kab, Franco-Provençal lines); a sentence that several translations share is one line with all their labels |
+| `udhr-corrected` | `cis-lmu/udhr-lid` @ 194e2db | labels corrected with evidence, as in GlotUDHR (krl→olo, pcd→wln, nbl→nde, tzm→kab, Franco-Provençal lines, nba→mck, nhn→nch, gnw→gui, kng→yom/ktu, ibb→efi, bum→ewo); a sentence that several translations share is one line with all their labels |
 | `flores-devtest`, `flores-dev` | `openlanguagedata/flores_plus` @ 6a4c3d5 | dev is in GlotLID's training data |
 | `flores-devtest-cleaned` | same | a sentence that several translations share is one line with all their labels |
 | `commonlid` | `commoncrawl/CommonLID` @ 1ab8feb | official, as in the CommonLID paper |
 | `commonlid-cleaned` | same | letterless lines dropped, `lin`→`gkn` (the lines are Gokana), each text once with all its gold labels (correct if any matches) |
 | `smolsent`, `smolsent-cleaned` | `google/smol` @ 43939e4 | every SmolSent target sentence; cleaned: `kon`→`ktu` (Kituba), `ber`→`kab_Tfng`, `ber-Latn`→`kab_Latn` (Kabyle) |
 | `bouquet`, `bouquet-paragraph` | `facebook/bouquet` @ d94056e | test split; English added once per sentence |
-| `bouquet-cleaned` | same | a sentence that several translations share is one line with all their labels (59 Bosnian and Croatian sentences are the same text) |
+| `bouquet-cleaned` | same | a sentence that several translations share is one line with all their labels (59 Bosnian and Croatian sentences are the same text); the enl lines (Enxet text) are also correct as enx |
 
 Known problems of each benchmark are listed in `matches.json` (`benchmark_notes`), e.g. CommonLID's 1,721 texts
 stored under several labels and its `crh` lines from Karakalpak and Tatar Wikipedia. Benchmark terms allow evaluation

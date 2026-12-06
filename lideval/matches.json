@@ -125,6 +125,15 @@
    "flores-dev"
   ]
  },
+ "benchmark_also_correct": {
+  "_about": "Gold labels a cleaned benchmark version adds next to the published one: a line is correct for either. Used where the published label is wrong but kept, so both answers count.",
+  "bouquet-cleaned": {
+   "enl_Latn": {
+    "add": "enx_Latn",
+    "reason": "BOUQuET's enl text is Enxet: it names the people énxet (39 times, never enlhet) and writes x where Enlhet writes lh (288 x and 3 lh per 1,000 words; Enlhet text 0.1 x and 276 lh); 82% of its words occur in Enxet text, 18% in Enlhet"
+   }
+  }
+ },
  "benchmark_relabels": {
   "_about": "Gold labels a cleaned benchmark version changes, with the evidence. Official versions keep the published labels.",
   "commonlid-cleaned": {

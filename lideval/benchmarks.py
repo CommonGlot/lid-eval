@@ -115,8 +115,9 @@ class UDHR(Benchmark):
 
 class UDHRCorrected(UDHR):
     id = "udhr-corrected"
-    revision = "81060753e62de7fb42591af9e915c1b30fb6bd37"  # relabels with evidence, see the dataset card
-    description = ("UDHR-LID with corrected labels (krl->olo, pcd->wln, nbl->nde, tzm->kab, oci Franco-Provencal lines); "
+    revision = "194e2dbde053026a101a3b5b8bd7cacffc6c48ee"  # relabels with evidence, see the dataset card
+    description = ("UDHR-LID with corrected labels (krl->olo, pcd->wln, nbl->nde, tzm->kab, oci Franco-Provencal lines, nba->mck, "
+                   "nhn->nch, gnw->gui, kng->yom/ktu, as in GlotUDHR); "
                    "identical sentences of different translations merged with all their labels")
 
     def rows(self):
@@ -249,10 +250,19 @@ class Bouquet(Benchmark):
 class BouquetCleaned(Bouquet):
     id = "bouquet-cleaned"
     description = ("BOUQuET test, sentence level, identical sentences of different translations merged with all their "
-                   "labels (e.g. 59 of the Bosnian and Croatian sentences are the same text)")
+                   "labels (e.g. 59 of the Bosnian and Croatian sentences are the same text); enl lines also accept enx "
+                   "(the enl text is Enxet)")
 
     def rows(self):
-        return merge_same_text(super().rows())
+        also = {k: v["add"] for k, v in matches().get("benchmark_also_correct", {}).get(self.id, {}).items() if k != "_about"}
+
+        def with_also():
+            for r in Bouquet.rows(self):
+                for g in list(r["gold"]):
+                    if g in also and also[g] not in r["gold"]:
+                        r["gold"].append(also[g])
+                yield r
+        return merge_same_text(with_also())
 
 
 class BouquetParagraph(Bouquet):
