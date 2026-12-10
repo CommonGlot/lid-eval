@@ -123,6 +123,12 @@
   ],
   "glotlid-v4-small": [
    "flores-dev"
+  ],
+  "glotlid-v4-first": [
+   "flores-dev"
+  ],
+  "glotlid-v4-small-first": [
+   "flores-dev"
   ]
  },
  "benchmark_also_correct": {

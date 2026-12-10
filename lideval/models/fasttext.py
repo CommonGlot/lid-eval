@@ -13,8 +13,9 @@ class FastTextModel(Model):
 
     batch_size = 20000  # fastText-turbo scores a list in one call (threads share it)
 
-    def __init__(self, name, repo=None, filename=None, url=None, path=None, description=""):
+    def __init__(self, name, repo=None, filename=None, url=None, path=None, description="", revision=None):
         self.name, self.repo, self.filename, self.url, self.path = name, repo, filename, url, path
+        self.revision = revision
         self.description = description
         self.model = None
 
@@ -24,7 +25,8 @@ class FastTextModel(Model):
         if self.repo:
             from huggingface_hub import hf_hub_download
 
-            return hf_hub_download(self.repo, self.filename, token=os.environ.get("HF_TOKEN") or None)
+            return hf_hub_download(self.repo, self.filename, revision=self.revision,
+                                   token=os.environ.get("HF_TOKEN") or None)
         cache = os.path.join(os.path.expanduser("~/.cache/lideval/models"), os.path.basename(self.url))
         if not os.path.exists(cache):
             import urllib.request
@@ -52,13 +54,17 @@ class FastTextModel(Model):
 
 
 GLOTLID = "cis-lmu/glotlid"
-for name, fname, desc in (
-        ("glotlid-v1", "model_v1.bin", "GlotLID v1"),
-        ("glotlid-v2", "model_v2.bin", "GlotLID v2"),
-        ("glotlid-v3", "model_v3.bin", "GlotLID v3"),
-        ("glotlid-v4", "model_v4.bin", "GlotLID v4 (2,060 labels)"),
-        ("glotlid-v4-small", "model_v4_small.bin", "GlotLID v4 small (hierarchical softmax, dim 16)")):
-    register(FastTextModel(name, repo=GLOTLID, filename=fname, description=desc))
+GLOTLID_V4 = "bd7574ed2482e425aea09d7df709e7618b72f8d9"  # the v4 release of Dec 2026
+GLOTLID_V4_FIRST = "v4-first"  # the first v4 release (Nov 2026)
+for name, fname, rev, desc in (
+        ("glotlid-v1", "model_v1.bin", None, "GlotLID v1"),
+        ("glotlid-v2", "model_v2.bin", None, "GlotLID v2"),
+        ("glotlid-v3", "model_v3.bin", None, "GlotLID v3"),
+        ("glotlid-v4", "model_v4.bin", GLOTLID_V4, "GlotLID v4 (2,448 labels)"),
+        ("glotlid-v4-small", "model_v4_small.bin", GLOTLID_V4, "GlotLID v4 small (hierarchical softmax, dim 16)"),
+        ("glotlid-v4-first", "model_v4.bin", GLOTLID_V4_FIRST, "GlotLID v4, first release (2,060 labels)"),
+        ("glotlid-v4-small-first", "model_v4_small.bin", GLOTLID_V4_FIRST, "GlotLID v4 small, first release")):
+    register(FastTextModel(name, repo=GLOTLID, filename=fname, revision=rev, description=desc))
 register(FastTextModel("openlid-v2", repo="laurievb/OpenLID-v2", filename="model.bin", description="OpenLID-v2 (200 labels)"))
 register(FastTextModel("nllb-218", repo="facebook/fasttext-language-identification", filename="model.bin",
                        description="NLLB's LID model (218 labels)"))
