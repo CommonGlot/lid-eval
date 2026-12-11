@@ -106,34 +106,12 @@
  "trained_on": {
   "_about": "Model -> benchmarks it was trained on: shown as '--' and left out of comparisons.",
   "pyfranc": [
-   "udhr",
-   "udhr-corrected"
-  ],
-  "glotlid-v1": [
-   "flores-dev"
-  ],
-  "glotlid-v2": [
-   "flores-dev"
-  ],
-  "glotlid-v3": [
-   "flores-dev"
-  ],
-  "glotlid-v4": [
-   "flores-dev"
-  ],
-  "glotlid-v4-small": [
-   "flores-dev"
-  ],
-  "glotlid-v4-first": [
-   "flores-dev"
-  ],
-  "glotlid-v4-small-first": [
-   "flores-dev"
+   "udhr"
   ]
  },
  "benchmark_also_correct": {
-  "_about": "Gold labels a cleaned benchmark version adds next to the published one: a line is correct for either. Used where the published label is wrong but kept, so both answers count.",
-  "bouquet-cleaned": {
+  "_about": "Gold labels a benchmark adds next to the published one: a line is correct for either. Used where the published label is wrong but kept, so both answers count.",
+  "bouquet": {
    "enl_Latn": {
     "add": "enx_Latn",
     "reason": "BOUQuET's enl text is Enxet: it names the people énxet (39 times, never enlhet) and writes x where Enlhet writes lh (288 x and 3 lh per 1,000 words; Enlhet text 0.1 x and 276 lh); 82% of its words occur in Enxet text, 18% in Enlhet"
@@ -141,21 +119,77 @@
   }
  },
  "benchmark_relabels": {
-  "_about": "Gold labels a cleaned benchmark version changes, with the evidence. Official versions keep the published labels.",
-  "commonlid-cleaned": {
+  "_about": "Gold labels a benchmark changes from the published version, with the evidence.",
+  "commonlid": {
    "lin": {
     "to": "gkn",
     "reason": "the 55 lin lines are Gokana (from jw.org/gkn; 99-100% of their words in Gokana data); every model misses them as lin"
    }
   },
-  "smolsent-cleaned": {
+  "smolsent": {
    "ber": {
-    "to": "kab_Tfng",
-    "reason": "SmolSent ber (no script code) is the same Kabyle sentences in Tifinagh (ⴷⴻⴳ ⵍⵡⴻⵇⵜ = deg lweqt); without the script, ber -> tzm would score it as Central Atlas Tamazight in any script"
+    "to": [
+     "kab_Tfng",
+     "zgh_Tfng",
+     "tzm_Tfng",
+     "shi_Tfng",
+     "rif_Tfng",
+     "taq_Tfng",
+     "thv_Tfng",
+     "ttq_Tfng",
+     "thz_Tfng",
+     "tmh_Tfng",
+     "shy_Tfng",
+     "cnu_Tfng",
+     "jbn_Tfng",
+     "gha_Tfng",
+     "siz_Tfng",
+     "sds_Tfng",
+     "tia_Tfng",
+     "auj_Tfng",
+     "grr_Tfng",
+     "oua_Tfng",
+     "mzb_Tfng",
+     "swn_Tfng",
+     "tjo_Tfng",
+     "zen_Tfng",
+     "tez_Tfng",
+     "gho_Tfng",
+     "sjs_Tfng"
+    ],
+    "reason": "SmolSent ber (no script code) is the Kabyle sentences in Tifinagh (ⴷⴻⴳ ⵍⵡⴻⵇⵜ = deg lweqt). Models name Kabyle in Tifinagh differently (GlotLID v4: zgh_Tfng 846 of 862, taq_Tfng 16; v3: tzm_Tfng 723), so any Berber language in Tifinagh is correct"
    },
    "ber-Latn": {
-    "to": "kab_Latn",
-    "reason": "SmolSent ber-Latn text is Kabyle (Kabyle Latin spelling: yettilin, yeččur, lḥal, ɣ, ɛ); lid-eval's code fix ber -> tzm would score it as Central Atlas Tamazight"
+    "to": [
+     "kab_Latn",
+     "zgh_Latn",
+     "tzm_Latn",
+     "shi_Latn",
+     "rif_Latn",
+     "taq_Latn",
+     "thv_Latn",
+     "ttq_Latn",
+     "thz_Latn",
+     "tmh_Latn",
+     "shy_Latn",
+     "cnu_Latn",
+     "jbn_Latn",
+     "gha_Latn",
+     "siz_Latn",
+     "sds_Latn",
+     "tia_Latn",
+     "auj_Latn",
+     "grr_Latn",
+     "oua_Latn",
+     "mzb_Latn",
+     "swn_Latn",
+     "tjo_Latn",
+     "zen_Latn",
+     "tez_Latn",
+     "gho_Latn",
+     "sjs_Latn"
+    ],
+    "reason": "SmolSent ber-Latn text is Kabyle (yettilin, yeččur, lḥal, ɣ, ɛ; GlotLID v3 and v4: kab_Latn 862 of 862); any Berber language in Latin script is correct"
    },
    "kon": {
     "to": "ktu",
@@ -164,9 +198,9 @@
   }
  },
  "benchmark_notes": {
-  "commonlid": "Known problems (kept in the official version): ~703 lines with no letters; 1,721 texts stored several times under different gold labels (macrolanguage and member, e.g. ara/arb), so every model is wrong on at least one row; mixed macrolanguage and individual codes (ara/arb, zho/cmn, msa/zsm, swa/swh, uzb/uzs, fas without pes/prs); lin lines are Gokana; crh lines include Karakalpak and Kazan Tatar Wikipedia text (125 + 75 lines by page); English boilerplate under other labels. The cleaned version drops letterless lines, relabels lin -> gkn and keeps each text once with all its gold labels (correct if any matches).",
-  "udhr": "Published cis-lmu/udhr-lid (as CommonLID uses it). Known label problems are fixed in udhr-corrected: krl is Livvi (olo), pcd is Walloon (wln), nbl -> nde, tzm -> kab, 233 oci lines are Franco-Provencal (frp), kwi '+' -> ɨ.",
-  "smolsent": "SmolSent kon is Kituba (ktu); several codes are macrolanguages (aka, aym, din, ful, grn, kau, kon, mlg, orm, swa, nep, zho). Yoruba text is NFD-decomposed in the source.",
+  "commonlid": "Problems of the published version: ~703 lines with no letters; 1,721 texts stored several times under different gold labels (macrolanguage and member, e.g. ara/arb), so every model is wrong on at least one row; mixed macrolanguage and individual codes (ara/arb, zho/cmn, msa/zsm, swa/swh, uzb/uzs, fas without pes/prs); lin lines are Gokana; crh lines include Karakalpak and Kazan Tatar Wikipedia text (125 + 75 lines by page); English boilerplate under other labels. lid-eval removes URLs, drops lines with no letters, relabels lin -> gkn and keeps each text once with all its gold labels (correct if any matches). 13 labels have fewer than 10 lines (ace, ell, ext, gle, grc, guw, kor, nyn, pcm, pol, ukr, uzs, zul); they are kept: GlotLID v4 gets 41 of their 52 lines right, and the misses are single words, titles or dates, not wrong labels.",
+  "udhr": "cis-lmu/udhr-lid with labels corrected with evidence, as in GlotUDHR: krl is Livvi (olo), pcd is Walloon (wln), nbl -> nde, tzm -> kab, 233 oci lines are Franco-Provencal (frp), nba -> mck, nhn -> nch, gnw -> gui, kng -> yom/ktu, ibb -> efi, bum -> ewo, kwi '+' -> ɨ.",
+  "smolsent": "SmolSent kon is Kituba (ktu); several codes are macrolanguages (aka, aym, din, ful, grn, kau, kon, mlg, orm, swa, nep, zho). Yoruba text is NFD-decomposed in the source. lid-eval scores kon as ktu, and ber / ber-Latn (Kabyle in Tifinagh / Latin) as one class each that accepts any Berber language.",
   "flores-devtest": "FLORES+ devtest. Part of it (19 Indic languages) also appears in the Bhasa-Abhijnaanam source that GlotLID's corpus used before 2026-11-14; FLORES dev is in GlotLID's training data, so only devtest is scored for GlotLID.",
   "bouquet": "BOUQuET (facebook/bouquet): human-translated, domain-diverse, script-aware labels; English is only the translation target and is added once per sentence; arz_Arab is code-switched with MSA."
  },

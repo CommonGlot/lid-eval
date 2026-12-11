@@ -55,15 +55,12 @@ class FastTextModel(Model):
 
 GLOTLID = "cis-lmu/glotlid"
 GLOTLID_V4 = "bd7574ed2482e425aea09d7df709e7618b72f8d9"  # the v4 release of Dec 2026
-GLOTLID_V4_FIRST = "v4-first"  # the first v4 release (Nov 2026)
 for name, fname, rev, desc in (
         ("glotlid-v1", "model_v1.bin", None, "GlotLID v1"),
         ("glotlid-v2", "model_v2.bin", None, "GlotLID v2"),
         ("glotlid-v3", "model_v3.bin", None, "GlotLID v3"),
         ("glotlid-v4", "model_v4.bin", GLOTLID_V4, "GlotLID v4 (2,448 labels)"),
-        ("glotlid-v4-small", "model_v4_small.bin", GLOTLID_V4, "GlotLID v4 small (hierarchical softmax, dim 16)"),
-        ("glotlid-v4-first", "model_v4.bin", GLOTLID_V4_FIRST, "GlotLID v4, first release (2,060 labels)"),
-        ("glotlid-v4-small-first", "model_v4_small.bin", GLOTLID_V4_FIRST, "GlotLID v4 small, first release")):
+        ("glotlid-v4-small", "model_v4_small.bin", GLOTLID_V4, "GlotLID v4 small (hierarchical softmax, dim 16)")):
     register(FastTextModel(name, repo=GLOTLID, filename=fname, revision=rev, description=desc))
 register(FastTextModel("openlid-v2", repo="laurievb/OpenLID-v2", filename="model.bin", description="OpenLID-v2 (200 labels)"))
 register(FastTextModel("nllb-218", repo="facebook/fasttext-language-identification", filename="model.bin",

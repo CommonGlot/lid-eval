@@ -69,7 +69,7 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
         r["protocol"] = "group"
         return r
     if only is not None:
-        keep = [i for i, l in enumerate(lines) if any(g in only for g in l["gold"])]
+        keep = [i for i, l in enumerate(lines) if l.get("label") in only or any(g in only for g in l["gold"])]
         lines = [lines[i] for i in keep]
         preds = [preds[i] for i in keep]
         texts = [texts[i] for i in keep] if texts else None
@@ -92,8 +92,15 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
         union = frozenset().union(*(proj_of[g] for g in golds))
         p = parse(pr[0]) if pr else None
         ok = m.correct(p, union)
-        # the line belongs to the gold label it matched (several gold labels: correct if any matches)
-        home = next((g for g in golds if m.correct(p, proj_of[g])), golds[0]) if ok else golds[0]
+        # the line belongs to the gold label it matched (several gold labels: correct if any matches), or to the class
+        # the line names when its gold labels are alternatives for one class
+        home = line.get("label")
+        if home:
+            if home not in classes:
+                proj_of[home] = union
+                classes[home] = {"label": home, "gold": 0, "tp": 0, "pred": 0, "supported": bool(union)}
+        else:
+            home = next((g for g in golds if m.correct(p, proj_of[g])), golds[0]) if ok else golds[0]
         rows.append((home, p, ok, pr[1] if pr and pr[1] is not None else None, bool(union),
                      len((texts[i] if texts else line["text"]))))
         classes[home]["gold"] += 1

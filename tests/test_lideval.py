@@ -54,10 +54,26 @@ def test_quechua_groups():
 def test_smolsent_relabel_keeps_script():
     from lideval.benchmarks import relabel_code
     from lideval.labels import matches
-    r = {k: v["to"] for k, v in matches()["benchmark_relabels"]["smolsent-cleaned"].items() if k != "_about"}
+    r = {k: v["to"] for k, v in matches()["benchmark_relabels"]["smolsent"].items() if k != "_about"}
     relabel = lambda tl: relabel_code(tl, r)
-    assert relabel("ber") == "kab_Tfng" and relabel("ber-Latn") == "kab_Latn"
-    assert relabel("kon") == "ktu" and relabel("kon-Latn") == "ktu_Latn" and relabel("eng") == "eng"
+    assert "kab_Tfng" in relabel("ber") and "zgh_Tfng" in relabel("ber") and "kab_Latn" in relabel("ber-Latn")
+    assert relabel("kon") == ["ktu"] and relabel("kon-Latn") == ["ktu_Latn"] and relabel("eng") == ["eng"]
+
+
+def test_alternatives_are_one_class():
+    from lideval.score import score
+    lines = [{"gold": ["kab_Tfng", "zgh_Tfng"], "label": "ber_Tfng", "text": "x"} for _ in range(2)]
+    r = score(lines, [["zgh_Tfng", 0.9], ["kab_Tfng", 0.9]], ["zgh_Tfng", "kab_Tfng", "eng_Latn"])
+    assert [c["label"] for c in r["per_class"]] == ["ber_Tfng"] and r["per_class"][0]["recall"] == 1.0
+
+
+def test_commonlid_cleaning():
+    from lideval.benchmarks import clean_web
+    rows = [{"id": str(i), "text": f"hello world {i}", "gold": ["eng"]} for i in range(10)]
+    rows += [{"id": "u", "text": "https://example.com/x", "gold": ["eng"]}, {"id": "p", "text": "dzień", "gold": ["pol"]}]
+    rows += [{"id": "v", "text": "see www.a.org now", "gold": ["eng"]}]
+    out = {r["id"]: r["text"] for r in clean_web(rows)}
+    assert "u" not in out and out["p"] == "dzień" and out["v"] == "see now" and len(out) == 12
 
 
 def test_scripts():

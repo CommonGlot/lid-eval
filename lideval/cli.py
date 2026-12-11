@@ -12,6 +12,7 @@ import argparse
 import json
 import sys
 import time
+import zlib
 from pathlib import Path
 
 from . import benchmarks as B
@@ -29,7 +30,8 @@ def predictions(model, bench, view, out: Path, lines):
     texts = [B.view(l["text"], view) for l in lines]
     if path.exists():
         cached = [json.loads(x) for x in open(path, encoding="utf-8")]
-        if len(cached) == len(lines) and all(c["id"] == l["id"] for c, l in zip(cached, lines)):
+        if len(cached) == len(lines) and all(c["id"] == l["id"] and c.get("h") == zlib.crc32(t.encode("utf-8"))
+                                             for c, l, t in zip(cached, lines, texts)):
             return [c["pred"] for c in cached], texts
     log(f"predicting {model.name} on {bench.id} ({view}, {len(lines):,} lines, {model.threads} thread(s))")
     model.load()  # not timed
@@ -37,8 +39,9 @@ def predictions(model, bench, view, out: Path, lines):
     tm = getattr(model, "timing", {"normalize": 0.0, "predict": 0.0})
     path.parent.mkdir(parents=True, exist_ok=True)
     with open(path, "w", encoding="utf-8") as f:
-        for l, p in zip(lines, preds):
-            f.write(json.dumps({"id": l["id"], "pred": list(p) if p else None}, ensure_ascii=False) + "\n")
+        for l, t, p in zip(lines, texts, preds):
+            f.write(json.dumps({"id": l["id"], "h": zlib.crc32(t.encode("utf-8")), "pred": list(p) if p else None},
+                               ensure_ascii=False) + "\n")
     n = len(lines)
     # speed = the model's prediction only (no loading, no input normalization); preprocessing is recorded apart
     speed = {"lines": n, "threads": model.threads, "predict_seconds": round(tm["predict"], 4),
