@@ -121,7 +121,7 @@ class UDHR(Benchmark):
     source = "cis-lmu/udhr-lid"
     revision = "194e2dbde053026a101a3b5b8bd7cacffc6c48ee"  # relabels with evidence, see the dataset card
     description = ("UDHR-LID: the Universal Declaration of Human Rights, sentence level, with labels corrected as in "
-                   "GlotUDHR; identical sentences of different translations merged with all their labels")
+                   "UDHR+; identical sentences of different translations merged with all their labels")
 
     def rows(self):
         rows = ({"id": str(r["id"]), "text": r["sentence"], "gold": [f"{r['iso639-3']}_{r['iso15924']}"]}

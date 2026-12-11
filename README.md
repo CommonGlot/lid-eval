@@ -64,7 +64,7 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 
 | Name | Source (pinned) | Notes |
 |---|---|---|
-| `udhr` | `cis-lmu/udhr-lid` @ 194e2db | labels corrected with evidence, as in GlotUDHR (krl→olo, pcd→wln, nbl→nde, tzm→kab, Franco-Provençal lines, nba→mck, nhn→nch, gnw→gui, kng→yom/ktu, ibb→efi, bum→ewo); a sentence that several translations share is one line with all their labels |
+| `udhr` | `cis-lmu/udhr-lid` @ 194e2db | labels corrected with evidence, as in UDHR+ (krl→olo, pcd→wln, nbl→nde, tzm→kab, Franco-Provençal lines, nba→mck, nhn→nch, gnw→gui, kng→yom/ktu, ibb→efi, bum→ewo); a sentence that several translations share is one line with all their labels |
 | `flores-devtest` | `openlanguagedata/flores_plus` @ 6a4c3d5 | a sentence that several translations share is one line with all their labels |
 | `commonlid` | `commoncrawl/CommonLID` @ 1ab8feb | URLs removed, lines with no letters dropped, `lin`→`gkn` (the lines are Gokana), each text once with all its gold labels (correct if any matches) |
 | `smolsent` | `google/smol` @ 43939e4 | every SmolSent target sentence; `kon`→`ktu` (Kituba); `ber` and `ber-Latn` (Kabyle in Tifinagh and Latin) accept any Berber language |
