@@ -116,6 +116,12 @@
     "add": "enx_Latn",
     "reason": "BOUQuET's enl text is Enxet: it names the people énxet (39 times, never enlhet) and writes x where Enlhet writes lh (288 x and 3 lh per 1,000 words; Enlhet text 0.1 x and 276 lh); 82% of its words occur in Enxet text, 18% in Enlhet"
    }
+  },
+  "ntrex": {
+   "nso_Latn": {
+    "add": "sot_Latn",
+    "reason": "NTREX's nso text is Southern Sotho: it writes hore, jwale, nahana (Northern Sotho gore, bjale, nagana); GlotLID v4 says sot for 93% of its lines"
+   }
   }
  },
  "benchmark_relabels": {
@@ -202,7 +208,8 @@
   "udhr": "cis-lmu/udhr-lid with labels corrected with evidence, as in UDHR+: krl is Livvi (olo), pcd is Walloon (wln), nbl -> nde, tzm -> kab, 233 oci lines are Franco-Provencal (frp), nba -> mck, nhn -> nch, gnw -> gui, kng -> yom/ktu, ibb -> efi, bum -> ewo, kwi '+' -> ɨ.",
   "smolsent": "SmolSent kon is Kituba (ktu); several codes are macrolanguages (aka, aym, din, ful, grn, kau, kon, mlg, orm, swa, nep, zho). Yoruba text is NFD-decomposed in the source. lid-eval scores kon as ktu, and ber / ber-Latn (Kabyle in Tifinagh / Latin) as one class each that accepts any Berber language.",
   "flores-devtest": "FLORES+ devtest. Part of it (19 Indic languages) also appears in the Bhasa-Abhijnaanam source that GlotLID's corpus used before 2026-11-14; FLORES dev is in GlotLID's training data, so only devtest is scored for GlotLID.",
-  "bouquet": "BOUQuET (facebook/bouquet): human-translated, domain-diverse, script-aware labels; English is only the translation target and is added once per sentence; arz_Arab is code-switched with MSA."
+  "bouquet": "BOUQuET (facebook/bouquet): human-translated, domain-diverse, script-aware labels; English is only the translation target and is added once per sentence; arz_Arab is code-switched with MSA.",
+  "ntrex": "NTREX-128 (WMT19 newstest translated from English, news). The nso file is Southern Sotho; lid-eval also accepts sot for it. mey (Hassaniya) and shi (Tashelhit) are written in Arabic script. Several codes are macrolanguages (msa, fas, est, lav, mon, orm, sqi, swa, uzb, zho), scored through their members."
  },
  "families": {
   "_about": "group protocol: gold and predicted codes of one family count as the family code. For closely related standards that many single sentences cannot tell apart (Miletić & Miletić 2024; on FLORES+ 90% of Bosnian lines carry no Bosnian-only marker).",

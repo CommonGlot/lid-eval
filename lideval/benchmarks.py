@@ -6,6 +6,8 @@ A line can also name its scoring class ("label"), when its gold labels are alter
 Views: "full", "words5" (a random span of 5 words) and "chars20" (a random span of 20 characters), the span seeded by
 the text, so every model sees the same input.
 
+NTREX is read from GitHub at a pinned commit.
+
 Gated sources (CommonLID, FLORES+, BOUQuET): accept their terms on Hugging Face and log in (`hf auth login`) or set
 HF_TOKEN. Their terms allow evaluation only; the local files stay on the machine.
 """
@@ -246,9 +248,66 @@ class BouquetParagraph(Bouquet):
     description = "BOUQuET test, paragraph level (3-6 sentences): longer inputs"
 
 
+class NTREX(Benchmark):
+    id = "ntrex"
+    source = "MicrosoftTranslator/NTREX"  # GitHub, CC BY-SA 4.0
+    revision = "468c6b69c7f6a75d31d4743d9daba2af566cc18d"
+    description = ("NTREX-128: the 1,997 sentences of WMT19 newstest translated from English, 128 languages and 2 Swiss "
+                   "German varieties; regional variants (eng-GB, fra-CA, por-BR, ...) scored as their language; "
+                   "identical sentences of different translations merged with all their labels (text found in 10 or "
+                   "more translations is untranslated source text and dropped); nso lines also accept sot (the text "
+                   "is Southern Sotho)")
+    # script of each NTREX code that is not written in Latin script
+    SCRIPTS = {"amh": "Ethi", "arb": "Arab", "bak": "Cyrl", "bel": "Cyrl", "ben": "Beng", "bod": "Tibt", "bul": "Cyrl",
+               "ckb": "Arab", "div": "Thaa", "dzo": "Tibt", "ell": "Grek", "fas": "Arab", "guj": "Gujr", "heb": "Hebr",
+               "hin": "Deva", "hye": "Armn", "jpn": "Jpan", "kan": "Knda", "kat": "Geor", "kaz": "Cyrl", "khm": "Khmr",
+               "kir": "Cyrl", "kor": "Hang", "lao": "Laoo", "mal": "Mlym", "mar": "Deva", "mey": "Arab", "mkd": "Cyrl",
+               "mon": "Cyrl", "mya": "Mymr", "nep": "Deva", "pan": "Guru", "prs": "Arab", "pus": "Arab", "rus": "Cyrl",
+               "shi": "Arab", "sin": "Sinh", "snd": "Arab", "tam": "Taml", "tat": "Cyrl", "tel": "Telu", "tgk": "Cyrl",
+               "tha": "Thai", "tir": "Ethi", "uig": "Arab", "ukr": "Cyrl", "urd": "Arab", "yue": "Hant",
+               "zho-CN": "Hans", "zho-TW": "Hant", "srp-Cyrl": "Cyrl"}
+
+    def label(self, code: str) -> str:
+        base = code.split("-")[0]
+        scr = self.SCRIPTS.get(code) or self.SCRIPTS.get(base)
+        if scr is None:
+            part = code.split("-")[1] if "-" in code else ""
+            scr = part if len(part) == 4 and part.istitle() else "Latn"
+        return f"{base}_{scr}"
+
+    def published(self):
+        from urllib.request import urlopen
+
+        raw = f"https://raw.githubusercontent.com/{self.source}/{self.revision}/"
+        tree = json.load(urlopen(f"https://api.github.com/repos/{self.source}/git/trees/{self.revision}?recursive=1"))
+        files = sorted(t["path"] for t in tree["tree"] if t["type"] == "blob" and t["path"].endswith(".txt")
+                       and t["path"].split("/")[0] in ("NTREX-128", "NTREX-additional"))
+        for path in files:
+            code = path.rsplit("/", 1)[-1].split(".")[1]  # newstest2019-ref[-2].CODE.txt
+            gold = self.label(code)
+            text = urlopen(raw + path).read().decode("utf-8")
+            for i, line in enumerate(text.split("\n")):
+                if line.strip():
+                    yield {"id": f"{code}:{path.rsplit('/', 1)[-1].split('.')[0]}:{i}", "text": line.strip(),
+                           "gold": [gold]}
+
+    def rows(self):
+        also = {k: v["add"] for k, v in matches().get("benchmark_also_correct", {}).get(self.id, {}).items()
+                if k != "_about"}
+
+        def with_also():
+            for r in self.published():
+                for g in list(r["gold"]):
+                    if g in also and also[g] not in r["gold"]:
+                        r["gold"].append(also[g])
+                yield r
+        # a text in 10 or more translations is source text left untranslated (a French quote in 66 files)
+        return [r for r in merge_same_text(with_also()) if len(r["gold"]) < 10]
+
+
 BENCHMARKS = {b.id: b for b in (UDHR(), FloresDevtest(),
-                                CommonLID(), SmolSent(), Bouquet(), BouquetParagraph())}
-DEFAULT = ["udhr", "flores-devtest", "commonlid", "smolsent", "bouquet"]
+                                CommonLID(), SmolSent(), Bouquet(), BouquetParagraph(), NTREX())}
+DEFAULT = ["udhr", "flores-devtest", "commonlid", "smolsent", "bouquet", "ntrex"]
 
 
 def get(name: str) -> Benchmark:

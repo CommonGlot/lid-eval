@@ -1,6 +1,6 @@
 # lid-eval
 
-Evaluate language identifiers on **UDHR-LID**, **CommonLID**, **FLORES+ devtest**, **SmolSent** and **BOUQuET**, with
+Evaluate language identifiers on **UDHR-LID**, **CommonLID**, **FLORES+ devtest**, **SmolSent**, **BOUQuET** and **NTREX**, with
 label matching that understands macrolanguages, scripts and code systems (GlotLID's `fas_Arab` is correct for
 FLORES `pes_Arab`; CLD2's `zh` for `cmn_Hans`), and the official CommonLID rule next to it for comparability.
 
@@ -69,6 +69,7 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
 | `commonlid` | `commoncrawl/CommonLID` @ 1ab8feb | URLs removed, lines with no letters dropped, `lin`→`gkn` (the lines are Gokana), each text once with all its gold labels (correct if any matches) |
 | `smolsent` | `google/smol` @ 43939e4 | every SmolSent target sentence; `kon`→`ktu` (Kituba); `ber` and `ber-Latn` (Kabyle in Tifinagh and Latin) accept any Berber language |
 | `bouquet`, `bouquet-paragraph` | `facebook/bouquet` @ d94056e | test split; English added once per sentence; a sentence that several translations share is one line with all their labels (59 Bosnian and Croatian sentences are the same text); the enl lines (Enxet text) are also correct as enx |
+| `ntrex` | GitHub `MicrosoftTranslator/NTREX` @ 468c6b6 | NTREX-128 and the two Swiss German files; regional variants scored as their language; a sentence that several translations share is one line with all their labels, text in 10 or more translations (untranslated source) dropped; the nso lines (Southern Sotho text) are also correct as sot |
 
 Known problems of each benchmark are listed in `matches.json` (`benchmark_notes`), e.g. CommonLID's 1,721 texts
 stored under several labels and its `crh` lines from Karakalpak and Tatar Wikipedia. Benchmark terms allow evaluation
