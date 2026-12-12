@@ -79,7 +79,9 @@ class Benchmark:
         return CACHE / f"{self.id}.c{CLEANING}.jsonl"
 
     def download(self, force: bool = False) -> Path:
-        if self.path.exists() and not force:
+        meta_path = self.path.with_suffix(".json")
+        if self.path.exists() and not force and meta_path.exists() \
+                and json.loads(meta_path.read_text()).get("revision") == self.revision:
             return self.path
         self.path.parent.mkdir(parents=True, exist_ok=True)
         tmp = self.path.with_suffix(".tmp")
@@ -121,7 +123,7 @@ def merge_same_text(rows: Iterator[dict]) -> List[dict]:
 class UDHR(Benchmark):
     id = "udhr"
     source = "cis-lmu/udhr-lid"
-    revision = "194e2dbde053026a101a3b5b8bd7cacffc6c48ee"  # relabels with evidence, see the dataset card
+    revision = "9bf4f9cb7debf5d9523ba11720e602f4f691a4a9"  # rebuilt from UDHR+, see the dataset card
     description = ("UDHR-LID: the Universal Declaration of Human Rights, sentence level, with labels corrected as in "
                    "UDHR+; identical sentences of different translations merged with all their labels")
 
