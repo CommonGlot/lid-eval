@@ -105,12 +105,20 @@ def parse(code: str) -> Optional[Label]:
     return Label(lang, script)
 
 
+@lru_cache(maxsize=1)
+def _macro_members() -> Dict[str, Set[str]]:
+    return {k: set(v["members"]) for k, v in matches().get("macro_members", {}).items() if k != "_about"}
+
+
 def macro(lang: str) -> Optional[str]:
-    return iso().macro_of.get(lang)
+    m = iso().macro_of.get(lang)
+    narrowed = _macro_members().get(m)
+    return m if narrowed is None or lang in narrowed else None
 
 
 def members(lang: str) -> Set[str]:
-    return iso().members.get(lang, set())
+    narrowed = _macro_members().get(lang)
+    return set(narrowed) if narrowed is not None else iso().members.get(lang, set())
 
 
 @lru_cache(maxsize=1)

@@ -87,6 +87,16 @@
    "reason": "the GlotLID corpus merges these Quechua varieties into qvn_Latn (they mix on FLORES, BOUQuET and UDHR); other Quechua varieties are their own labels"
   }
  ],
+ "macro_members": {
+  "_about": "Macrolanguages whose benchmark and model labels mean fewer members than ISO lists: only these members match the macrolanguage (both ways).",
+  "msa": {
+   "members": [
+    "zsm",
+    "zlm"
+   ],
+   "reason": "every source that uses msa also has ind as its own label, and its msa is Malaysian Malay: CommonLID msa (28,208 lines) reads like its zsm and like FLORES zsm (GlotLID v4: zsm 76/82/80%, ind 22/17/20%; Malaysian-only words in 23/35/15% of lines, Indonesian-only in 7/5/4%); NTREX msa is Malay (Malaysia), next to ind; LID-176 and CLD2 have ms next to id. So ind, min, bjn and the other Malayic members are not msa."
+  }
+ },
  "script_groups": {
   "_about": "A script code that covers others: a model label in Hani is correct for gold Hans or Hant.",
   "Hani": [

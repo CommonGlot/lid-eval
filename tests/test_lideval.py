@@ -154,14 +154,14 @@ def test_group_protocol_and_merge():
 def test_macro_model_merges_members():
     from lideval.score import score
 
-    lines = [{"text": "a", "gold": ["zsm_Latn"]}, {"text": "b", "gold": ["ind_Latn"]}, {"text": "c", "gold": ["fra_Latn"]}]
-    preds = [["msa_Latn", 1.0], ["msa_Latn", 1.0], ["fra_Latn", 1.0]]
-    r = score(lines, preds, ["msa_Latn", "fra_Latn"])
+    lines = [{"text": "a", "gold": ["pes_Arab"]}, {"text": "b", "gold": ["prs_Arab"]}, {"text": "c", "gold": ["fra_Latn"]}]
+    preds = [["fas_Arab", 1.0], ["fas_Arab", 1.0], ["fra_Latn", 1.0]]
+    r = score(lines, preds, ["fas_Arab", "fra_Latn"])
     assert r["cov"]["classes"] == 2 and r["cov"]["macro_f1"] == 1.0
-    msa = [c for c in r["per_class"] if c["label"] == "msa_Latn"][0]
-    assert msa["members"] == ["ind_Latn", "zsm_Latn"] and msa["gold"] == 2
+    fas = [c for c in r["per_class"] if c["label"] == "fas_Arab"][0]
+    assert fas["members"] == ["pes_Arab", "prs_Arab"] and fas["gold"] == 2
     # a model with both members keeps them apart
-    r = score(lines, [["zsm_Latn", 1], ["zsm_Latn", 1], ["fra_Latn", 1]], ["zsm_Latn", "ind_Latn", "fra_Latn"])
+    r = score(lines, [["pes_Arab", 1], ["pes_Arab", 1], ["fra_Latn", 1]], ["pes_Arab", "prs_Arab", "fra_Latn"])
     assert r["cov"]["classes"] == 3 and r["cov"]["macro_f1"] < 1.0
 
 
@@ -176,12 +176,26 @@ def test_macro_gold_finer_model():
 def test_macro_and_members_in_benchmark():
     from lideval.score import score
 
-    lines = [{"text": "a", "gold": ["msa"]}, {"text": "b", "gold": ["msa"]}, {"text": "c", "gold": ["ind"]},
-             {"text": "d", "gold": ["zsm"]}]
-    preds = [["ind_Latn", 1], ["zsm_Latn", 1], ["ind_Latn", 1], ["zsm_Latn", 1]]
-    r = score(lines, preds, ["ind_Latn", "zsm_Latn"])
+    lines = [{"text": "a", "gold": ["fas"]}, {"text": "b", "gold": ["fas"]}, {"text": "c", "gold": ["pes"]},
+             {"text": "d", "gold": ["prs"]}]
+    preds = [["pes_Arab", 1], ["prs_Arab", 1], ["pes_Arab", 1], ["prs_Arab", 1]]
+    r = score(lines, preds, ["pes_Arab", "prs_Arab"])
     f1 = {c["label"]: c["f1"] for c in r["per_class"]}
-    assert f1 == {"msa": 1.0, "ind": 1.0, "zsm": 1.0}
-    # a macro model: msa, ind and zsm are one class
-    r = score(lines, [["msa_Latn", 1]] * 4, ["msa_Latn"])
-    assert [c["label"] for c in r["per_class"]] == ["msa_Latn"] and r["cov"]["macro_f1"] == 1.0
+    assert f1 == {"fas": 1.0, "pes": 1.0, "prs": 1.0}
+    # a macro model: fas, pes and prs are one class
+    r = score(lines, [["fas_Arab", 1]] * 4, ["fas_Arab"])
+    assert [c["label"] for c in r["per_class"]] == ["fas_Arab"] and r["cov"]["macro_f1"] == 1.0
+
+
+def test_msa_is_malaysian_malay():
+    from lideval.labels import Matcher, parse
+    from lideval.score import score
+
+    m = Matcher([parse(c) for c in ["ind_Latn", "zsm_Latn", "min_Latn"]])
+    assert m.project(parse("msa")) == frozenset({parse("zsm_Latn")})
+    assert m.project(parse("ind")) == frozenset({parse("ind_Latn")})
+    # a model's ms is not correct for Indonesian
+    assert not Matcher([parse("ms"), parse("en")]).project(parse("ind_Latn"))
+    lines = [{"text": "a", "gold": ["msa"]}, {"text": "b", "gold": ["ind"]}]
+    r = score(lines, [["ind_Latn", 1], ["ind_Latn", 1]], ["ind_Latn", "zsm_Latn"])
+    assert {c["label"]: c["recall"] for c in r["per_class"]} == {"msa": 0.0, "ind": 1.0}

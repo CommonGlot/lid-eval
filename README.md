@@ -34,11 +34,13 @@ Adding a model: a file in `lideval/models/` with a `Model` subclass (`native_lab
   group in `matches.json`. Scripts count only when both sides have them; `Hani` covers `Hans`/`Hant`. A gold label
   with no projection is unsupported.
   - The model's granularity decides the classes: gold labels that project to the same model labels are one class and
-    one language. A model with `msa` scores `zsm` and `ind` as one class `msa_Latn`; GlotLID's `cmn_Hani` makes
-    `cmn_Hans` and `cmn_Hant` one class; `fas_Arab` takes `pes` and `prs`.
+    one language. A model with `fas_Arab` scores `pes` and `prs` as one class; GlotLID's `cmn_Hani` makes `cmn_Hans`
+    and `cmn_Hant` one class.
   - A gold macro that the model splits stays one class, correct for any member (SmolSent `orm`: `gaz` or `hae`).
-  - A benchmark with a macro and its members (CommonLID `msa`, `ind`, `zsm`): a correct answer is a prediction of its
-    own class only, so an `msa` line answered `ind` is correct and no false positive of `ind`.
+  - A benchmark with a macro and its members (CommonLID `ara`, `arb`): a correct answer is a prediction of its own
+    class only, so an `ara` line answered `arb` is correct and no false positive of `arb`.
+  - `msa` is Malaysian Malay (`zsm`, `zlm`), not Indonesian: every source with `msa` also has `ind` as its own label
+    (`macro_members` in `matches.json`, with the evidence).
 - **official**: CommonLID's rule, exact ISO 639-3 equality without scripts (but Danish is kept: CommonLID's code table
   turns `dan` into "undetermined").
 - **group**: matched, after mapping each family in `matches.json` (`families`) to one code, in the gold labels, the

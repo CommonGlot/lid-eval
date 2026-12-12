@@ -6,11 +6,11 @@ Per gold class c (a benchmark label), with P(c) = the model labels that count as
   FPR       = lines of other classes predicted in P(c) / lines of other classes
 A class the model does not support has P(c) empty: recall and F1 are 0.
 Matched protocol: gold labels with the same P(c) are one class (`members` lists them). A model that predicts a macro
-(msa) scores the benchmark's members (zsm, ind) as one class named by its label, and that group counts as one
+(fas) scores the benchmark's members (pes, prs) as one class named by its label, and that group counts as one
 language; a model label without script detail (cmn_Hani) does the same for cmn_Hans and cmn_Hant. A gold macro that
 the model splits (SmolSent orm, model gaz and hae) stays one class, correct for any member. A benchmark with a
-macro and its members (CommonLID msa, ind, zsm): a correct answer counts as a prediction of its own class only, so an
-msa line answered ind is correct for msa and no false positive of ind; wrong answers count against every class whose
+macro and its members (CommonLID ara, arb): a correct answer counts as a prediction of its own class only, so an
+ara line answered arb is correct for ara and no false positive of arb; wrong answers count against every class whose
 P(c) has the predicted label.
 
 Summaries (each computed from its own lines, as in the CommonLID and GlotLID papers):
@@ -63,7 +63,7 @@ def _mean(xs):
 
 def merge_classes(lines: List[dict], m: Matcher):
     """Gold labels whose model labels P(c) are the same set become one class: named by the model label when P(c) is
-    one label (zsm and ind -> msa_Latn), else by the gold labels joined with '+'. Unsupported labels stay apart.
+    one label (pes and prs -> fas_Arab), else by the gold labels joined with '+'. Unsupported labels stay apart.
     Returns the lines with renamed gold labels and {class: [gold labels]} for the merged classes."""
     by_proj: Dict[frozenset, set] = defaultdict(set)
     for l in lines:
@@ -166,7 +166,7 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
     for home, p, ok, prob, sup, n in rows:
         if p is None:
             continue
-        if ok:  # a correct answer is a prediction of its own class only (CommonLID msa answered ind: not an ind FP)
+        if ok:  # a correct answer is a prediction of its own class only (CommonLID ara answered arb: not an arb FP)
             classes[home]["pred"] += 1
             continue
         targets = by_label.get(p, set())
