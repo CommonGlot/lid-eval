@@ -5,6 +5,13 @@ Per gold class c (a benchmark label), with P(c) = the model labels that count as
   precision = lines of c predicted in P(c) / all lines predicted in P(c)
   FPR       = lines of other classes predicted in P(c) / lines of other classes
 A class the model does not support has P(c) empty: recall and F1 are 0.
+Matched protocol: gold labels with the same P(c) are one class (`members` lists them). A model that predicts a macro
+(msa) scores the benchmark's members (zsm, ind) as one class named by its label, and that group counts as one
+language; a model label without script detail (cmn_Hani) does the same for cmn_Hans and cmn_Hant. A gold macro that
+the model splits (SmolSent orm, model gaz and hae) stays one class, correct for any member. A benchmark with a
+macro and its members (CommonLID msa, ind, zsm): a correct answer counts as a prediction of its own class only, so an
+msa line answered ind is correct for msa and no false positive of ind; wrong answers count against every class whose
+P(c) has the predicted label.
 
 Summaries (each computed from its own lines, as in the CommonLID and GlotLID papers):
   all     every line; macro over every gold class (unsupported classes count as 0): CommonLID's main number
@@ -54,6 +61,41 @@ def _mean(xs):
     return sum(xs) / len(xs) if xs else None
 
 
+def merge_classes(lines: List[dict], m: Matcher):
+    """Gold labels whose model labels P(c) are the same set become one class: named by the model label when P(c) is
+    one label (zsm and ind -> msa_Latn), else by the gold labels joined with '+'. Unsupported labels stay apart.
+    Returns the lines with renamed gold labels and {class: [gold labels]} for the merged classes."""
+    by_proj: Dict[frozenset, set] = defaultdict(set)
+    for l in lines:
+        for g in l["gold"]:
+            lab = parse(g)
+            proj = m.project(lab) if lab else frozenset()
+            if proj:
+                by_proj[proj].add(g)
+    rename, merged = {}, {}
+    for proj, golds in by_proj.items():
+        if len(golds) < 2:
+            continue
+        langs = {g.split("_")[0] for g in golds}
+        scripts = {l.script for l in proj}
+        if len(proj) == 1:
+            name = str(next(iter(proj)))
+        elif len(langs) == 1 and len(scripts) == 1 and None not in scripts:  # zho_Hans + zho_Hant -> zho_Hani
+            name = f"{langs.pop()}_{scripts.pop()}"
+        else:
+            name = "+".join(sorted(golds))
+        merged[name] = sorted(golds)
+        for g in golds:
+            rename[g] = name
+    if not rename:
+        return lines, merged
+    out = []
+    for l in lines:
+        gold = list(dict.fromkeys(rename.get(g, g) for g in l["gold"]))
+        out.append(dict(l, gold=gold) if gold != l["gold"] else l)
+    return out, merged
+
+
 def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable[str], protocol: str = "matched",
           texts: Optional[List[str]] = None, only: Optional[set] = None) -> dict:
     """lines: benchmark lines ({gold: [...]}); preds: [native_code, prob] or None per line; texts: the inputs scored
@@ -74,6 +116,10 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
         preds = [preds[i] for i in keep]
         texts = [texts[i] for i in keep] if texts else None
     m = Matcher([parse(l) for l in model_labels], protocol)
+    if protocol == "matched":
+        lines, merged = merge_classes(lines, m)
+    else:
+        merged = {}
     classes: Dict[str, dict] = {}
     proj_of: Dict[str, frozenset] = {}
 
@@ -81,7 +127,8 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
         if code not in classes:
             g = parse(code)
             proj_of[code] = m.project(g) if g else frozenset()
-            classes[code] = {"label": code, "gold": 0, "tp": 0, "pred": 0, "supported": bool(proj_of[code])}
+            classes[code] = {"label": code, "members": merged.get(code, [code]), "gold": 0, "tp": 0, "pred": 0,
+                             "supported": bool(proj_of[code])}
         return classes[code]
 
     rows = []
@@ -98,7 +145,8 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
         if home:
             if home not in classes:
                 proj_of[home] = union
-                classes[home] = {"label": home, "gold": 0, "tp": 0, "pred": 0, "supported": bool(union)}
+                classes[home] = {"label": home, "members": [home], "gold": 0, "tp": 0, "pred": 0,
+                                 "supported": bool(union)}
         else:
             home = next((g for g in golds if m.correct(p, proj_of[g])), golds[0]) if ok else golds[0]
         rows.append((home, p, ok, pr[1] if pr and pr[1] is not None else None, bool(union),
@@ -117,6 +165,9 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
             by_lang[l.lang].add(code)
     for home, p, ok, prob, sup, n in rows:
         if p is None:
+            continue
+        if ok:  # a correct answer is a prediction of its own class only (CommonLID msa answered ind: not an ind FP)
+            classes[home]["pred"] += 1
             continue
         targets = by_label.get(p, set())
         if p.script is None or protocol == "official":
@@ -154,7 +205,7 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
         "ece_by_length": by_len,
         "per_class": sorted(gold_classes, key=lambda c: c["label"]),
     }
-    supported = {c["label"] for c in gold_classes if c["supported"]}
+    supported = {g for c in gold_classes if c["supported"] for g in [c["label"], *c["members"]]}
     if only is None:
         result["cov_commonlid"] = summary([c for c in gold_classes if c["supported"]])
         # cov: the same scores on only the lines whose gold class the model supports
@@ -171,7 +222,8 @@ def shared(results: Dict[str, dict], data: Dict[str, tuple]) -> dict:
     results: name -> score(); data: name -> (lines, preds, model_labels, protocol, texts)."""
     common = None
     for r in results.values():
-        sup = {c["label"] for c in r["per_class"] if c["supported"]}
+        sup = {g for c in r["per_class"] if c["supported"] for g in c.get("members", [c["label"]])}
+        # (class names differ between models when one merges members, so models are compared on the gold labels)
         common = sup if common is None else common & sup
     out = {"classes": sorted(common or [])}
     for name in results:

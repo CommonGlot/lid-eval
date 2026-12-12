@@ -149,3 +149,39 @@ def test_group_protocol_and_merge():
     group = score(lines, preds, labels, "group")
     assert strict["all"]["accuracy"] < 1.0 and group["all"]["accuracy"] == 1.0
     assert {c["label"] for c in group["per_class"]} == {"hbs_Latn", "eng_Latn"} and group["protocol"] == "group"
+
+
+def test_macro_model_merges_members():
+    from lideval.score import score
+
+    lines = [{"text": "a", "gold": ["zsm_Latn"]}, {"text": "b", "gold": ["ind_Latn"]}, {"text": "c", "gold": ["fra_Latn"]}]
+    preds = [["msa_Latn", 1.0], ["msa_Latn", 1.0], ["fra_Latn", 1.0]]
+    r = score(lines, preds, ["msa_Latn", "fra_Latn"])
+    assert r["cov"]["classes"] == 2 and r["cov"]["macro_f1"] == 1.0
+    msa = [c for c in r["per_class"] if c["label"] == "msa_Latn"][0]
+    assert msa["members"] == ["ind_Latn", "zsm_Latn"] and msa["gold"] == 2
+    # a model with both members keeps them apart
+    r = score(lines, [["zsm_Latn", 1], ["zsm_Latn", 1], ["fra_Latn", 1]], ["zsm_Latn", "ind_Latn", "fra_Latn"])
+    assert r["cov"]["classes"] == 3 and r["cov"]["macro_f1"] < 1.0
+
+
+def test_macro_gold_finer_model():
+    from lideval.score import score
+
+    lines = [{"text": "a", "gold": ["orm_Latn"]}, {"text": "b", "gold": ["orm_Latn"]}]
+    r = score(lines, [["gaz_Latn", 1], ["hae_Latn", 1]], ["gaz_Latn", "hae_Latn"])
+    assert r["cov"]["classes"] == 1 and r["cov"]["macro_f1"] == 1.0
+
+
+def test_macro_and_members_in_benchmark():
+    from lideval.score import score
+
+    lines = [{"text": "a", "gold": ["msa"]}, {"text": "b", "gold": ["msa"]}, {"text": "c", "gold": ["ind"]},
+             {"text": "d", "gold": ["zsm"]}]
+    preds = [["ind_Latn", 1], ["zsm_Latn", 1], ["ind_Latn", 1], ["zsm_Latn", 1]]
+    r = score(lines, preds, ["ind_Latn", "zsm_Latn"])
+    f1 = {c["label"]: c["f1"] for c in r["per_class"]}
+    assert f1 == {"msa": 1.0, "ind": 1.0, "zsm": 1.0}
+    # a macro model: msa, ind and zsm are one class
+    r = score(lines, [["msa_Latn", 1]] * 4, ["msa_Latn"])
+    assert [c["label"] for c in r["per_class"]] == ["msa_Latn"] and r["cov"]["macro_f1"] == 1.0
