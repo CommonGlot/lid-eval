@@ -123,7 +123,7 @@ def merge_same_text(rows: Iterator[dict]) -> List[dict]:
 class UDHR(Benchmark):
     id = "udhr"
     source = "cis-lmu/udhr-lid"
-    revision = "9bf4f9cb7debf5d9523ba11720e602f4f691a4a9"  # rebuilt from UDHR+, see the dataset card
+    revision = "797b5d6fb28b5139fb3579cd2b90d5ae67b46b21"  # rebuilt from UDHR+, see the dataset card
     description = ("UDHR-LID: the Universal Declaration of Human Rights, sentence level, with labels corrected as in "
                    "UDHR+; identical sentences of different translations merged with all their labels")
 
