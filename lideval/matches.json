@@ -125,6 +125,10 @@
    "enl_Latn": {
     "add": "enx_Latn",
     "reason": "BOUQuET's enl text is Enxet: it names the people énxet (39 times, never enlhet) and writes x where Enlhet writes lh (288 x and 3 lh per 1,000 words; Enlhet text 0.1 x and 276 lh); 82% of its words occur in Enxet text, 18% in Enlhet"
+   },
+   "pbs_Latn": {
+    "add": "pmq_Latn",
+    "reason": "BOUQuET's pbs text is Northern Pame: its frequent words (biu', ru', mjau, pɨk, nda) are those of the SEP school books for pame norte and of Northern Pame stories; character 3-gram cosine 0.66 to Northern Pame text, 0.21 to the Central Pame Bible; 32% of its words occur in Northern Pame text, 13% in Central Pame"
    }
   },
   "ntrex": {

@@ -219,7 +219,8 @@ class Bouquet(Benchmark):
     revision = "d94056ead369e36842c65bc44b14bd06f1e95e98"
     description = ("BOUQuET test, sentence level: 279 varieties, human-translated; English added once per sentence; "
                    "identical sentences of different translations merged with all their labels (e.g. 59 of the "
-                   "Bosnian and Croatian sentences are the same text); enl lines also accept enx (the text is Enxet)")
+                   "Bosnian and Croatian sentences are the same text); enl lines also accept enx (the text is Enxet); "
+                   "pbs lines also accept pmq (the text is Northern Pame)")
     config = "sentence_level"
 
     def published(self):
