@@ -1,6 +1,6 @@
 # lid-eval
 
-Evaluate language identifiers on **UDHR-LID**, **CommonLID**, **FLORES+ devtest**, **SmolSent**, **BOUQuET** and **NTREX**, with
+Evaluate language identifiers on **UDHR-LID**, **CommonLID**, **FLORES+ devtest**, **SmolSent**, **BOUQuET**, **NTREX** and **Omnilingual** (ASR transcripts, dev + test), with
 label matching that understands macrolanguages, scripts and code systems (GlotLID's `fas_Arab` is correct for
 FLORES `pes_Arab`; CLD2's `zh` for `cmn_Hans`), and the official CommonLID rule next to it for comparability.
 

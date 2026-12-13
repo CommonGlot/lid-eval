@@ -85,6 +85,13 @@
     "qva"
    ],
    "reason": "the GlotLID corpus merges these Quechua varieties into qvn_Latn (they mix on FLORES, BOUQuET and UDHR); other Quechua varieties are their own labels"
+  },
+  {
+   "codes": [
+    "wol",
+    "wof"
+   ],
+   "reason": "the GlotLID corpus merges Gambian Wolof (wof) into wol_Latn: Omnilingual wof is not told apart from wol"
   }
  ],
  "macro_members": {
@@ -223,7 +230,8 @@
   "smolsent": "SmolSent kon is Kituba (ktu); several codes are macrolanguages (aka, aym, din, ful, grn, kau, kon, mlg, orm, swa, nep, zho). Yoruba text is NFD-decomposed in the source. lid-eval scores kon as ktu, and ber / ber-Latn (Kabyle in Tifinagh / Latin) as one class each that accepts any Berber language.",
   "flores-devtest": "FLORES+ devtest. Part of it (19 Indic languages) also appears in the Bhasa-Abhijnaanam source that GlotLID's corpus used before 2026-11-14; FLORES dev is in GlotLID's training data, so only devtest is scored for GlotLID.",
   "bouquet": "BOUQuET (facebook/bouquet): human-translated, domain-diverse, script-aware labels; English is only the translation target and is added once per sentence; arz_Arab is code-switched with MSA.",
-  "ntrex": "NTREX-128 (WMT19 newstest translated from English, news). The nso file is Southern Sotho; lid-eval also accepts sot for it. mey (Hassaniya) and shi (Tashelhit) are written in Arabic script. Several codes are macrolanguages (msa, fas, est, lav, mon, orm, sqi, swa, uzb, zho), scored through their members."
+  "ntrex": "NTREX-128 (WMT19 newstest translated from English, news). The nso file is Southern Sotho; lid-eval also accepts sot for it. mey (Hassaniya) and shi (Tashelhit) are written in Arabic script. Several codes are macrolanguages (msa, fas, est, lav, mon, orm, sqi, swa, uzb, zho), scored through their members.",
+  "omnilingual": "Omnilingual ASR corpus dev and test (transcribed speech, speakers not in train). Some transcripts are stored under two labels (e.g. afb/ars, fuc/fuh); lid-eval keeps each text once with all its labels. Some dialect labels contain standard-language speech (Hindi, MSA, English). 39 labels have only a train split and are not in this benchmark. GlotLID corpus files from Omnilingual hold train lines only, with dev and test lines removed."
  },
  "families": {
   "_about": "group protocol: gold and predicted codes of one family count as the family code. For closely related standards that many single sentences cannot tell apart (Miletić & Miletić 2024; on FLORES+ 90% of Bosnian lines carry no Bosnian-only marker).",

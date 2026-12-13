@@ -6,7 +6,7 @@ A line can also name its scoring class ("label"), when its gold labels are alter
 Views: "full", "words5" (a random span of 5 words) and "chars20" (a random span of 20 characters), the span seeded by
 the text, so every model sees the same input.
 
-NTREX is read from GitHub at a pinned commit.
+NTREX is read from GitHub at a pinned commit. Omnilingual: only the text columns of its parquet files are read.
 
 Gated sources (CommonLID, FLORES+, BOUQuET): accept their terms on Hugging Face and log in (`hf auth login`) or set
 HF_TOKEN. Their terms allow evaluation only; the local files stay on the machine.
@@ -308,9 +308,72 @@ class NTREX(Benchmark):
         return [r for r in merge_same_text(with_also()) if len(r["gold"]) < 10]
 
 
+class Omnilingual(Benchmark):
+    id = "omnilingual"
+    source = "facebook/omnilingual-asr-corpus"  # CC BY 4.0; only the text columns are read, no audio
+    revision = "8648ba8946377697b427ae952076e49fc0e5e44d"
+    description = ("Omnilingual ASR corpus, dev and test: transcribed speech (read prompts and spontaneous speech), "
+                   "speakers not in train; <...> annotations removed, cut into sentences (lines of >= 4 words), as the "
+                   "GlotLID corpus files from its train split; identical sentences of different labels merged with all their labels")
+    splits = ("dev", "test")
+    TAG = re.compile(r"<[^>]*>|<<|>>")
+    CTRL = re.compile(r"[\x00-\x09\x0b-\x1f\x7f-\x9f\u200b\ufeff]")
+    SPLIT = re.compile(r"(?<=[.?!।॥؟።။。！？])\s+|\n+")
+    NOSPACE = {"Hans", "Hant", "Hani", "Jpan", "Thai", "Laoo", "Khmr", "Mymr", "Tibt"}
+
+    def published(self):
+        import time
+        from concurrent.futures import ThreadPoolExecutor
+
+        import pyarrow.parquet as pq
+        from huggingface_hub import HfFileSystem, list_repo_files
+
+        token = os.environ.get("HF_TOKEN") or None
+        fs = HfFileSystem(token=token)
+        files = sorted(f for f in list_repo_files(self.source, repo_type="dataset", revision=self.revision, token=token)
+                       if f.endswith(".parquet") and f.rsplit("/", 1)[-1].split("-")[0] in self.splits)
+        cols = ["iso_639_3", "iso_15924", "segment_id", "raw_text"]
+
+        def read(f):
+            for k in range(6):
+                try:
+                    with fs.open(f"datasets/{self.source}@{self.revision}/{f}", block_size=2 ** 20) as fh:
+                        return f, pq.read_table(fh, columns=cols).to_pylist()
+                except Exception:
+                    if k == 5:
+                        raise
+                    time.sleep(10 * (k + 1))  # the Hub rate-limits many range reads
+
+        with ThreadPoolExecutor(8) as ex:
+            for f, rows in ex.map(read, files):
+                split = f.rsplit("/", 1)[-1].split("-")[0]
+                for i, r in enumerate(rows):
+                    gold = f"{r['iso_639_3']}_{r['iso_15924']}"
+                    for j, text in enumerate(self.sentences(r["raw_text"], r["iso_15924"])):
+                        yield {"id": f"{gold}:{split}:{r.get('segment_id') or i}:{j}", "text": text, "gold": [gold]}
+
+    def sentences(self, raw, script):
+        """A recording's transcript cut at line breaks and sentence ends; runs of more than 50 words cut into 25-word
+        pieces; kept with >= 4 words (>= 20 characters for scripts without spaces) and >= 60% letters."""
+        text = self.CTRL.sub("", self.TAG.sub(" ", raw or ""))
+        for sent in self.SPLIT.split(text):
+            w = sent.split()
+            for c in [w] if len(w) <= 50 else [w[i:i + 25] for i in range(0, len(w), 25)]:
+                x = " ".join(c).strip(" -–—,;:")
+                if (len(x.replace(" ", "")) < 20) if script in self.NOSPACE else (len(c) < 4):
+                    continue
+                letters = sum(ch.isalpha() or unicodedata.category(ch).startswith("M") for ch in x)
+                if letters >= 0.6 * len(x.replace(" ", "")):
+                    yield x
+
+    def rows(self):
+        return merge_same_text(self.published())
+
+
 BENCHMARKS = {b.id: b for b in (UDHR(), FloresDevtest(),
-                                CommonLID(), SmolSent(), Bouquet(), BouquetParagraph(), NTREX())}
-DEFAULT = ["udhr", "flores-devtest", "commonlid", "smolsent", "bouquet", "ntrex"]
+                                CommonLID(), SmolSent(), Bouquet(), BouquetParagraph(), NTREX(),
+                                Omnilingual())}
+DEFAULT = ["udhr", "flores-devtest", "commonlid", "smolsent", "bouquet", "ntrex", "omnilingual"]
 
 
 def get(name: str) -> Benchmark:
