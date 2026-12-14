@@ -99,6 +99,14 @@
     "pmq"
    ],
    "reason": "the GlotLID corpus merges Northern Pame (pmq) into pbs_Latn: on Omnilingual a model with both labels sends most pmq lines to pbs, and BOUQuET's pbs text is Northern Pame"
+  },
+  {
+   "codes": [
+    "lwg",
+    "lkb",
+    "lto"
+   ],
+   "reason": "the GlotLID corpus merges Kabras (lkb) and Tsotso (lto) into lwg_Latn (Wanga): mutually intelligible core Luhya varieties; a model with lwg alone labels 89% of Omnilingual lkb and 97% of lto as lwg"
   }
  ],
  "macro_members": {
