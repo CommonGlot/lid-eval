@@ -114,6 +114,20 @@
     "kwm"
    ],
    "reason": "the GlotLID corpus merges Kwambi (kwm) into ndo_Latn (Ndonga): Oshiwambo dialects written in the Ndonga standard; with both trained on Omnilingual speech, a model still swaps ~500 of 3,957 Omnilingual ndo/kwm lines"
+  },
+  {
+   "codes": [
+    "kwy",
+    "kng"
+   ],
+   "reason": "the GlotLID corpus merges Koongo (kng, Bible and SmolDoc text) into kwy_Latn (San Salvador Kongo); a model with both labels kng takes 223 BOUQuET kwy and 48 kmb lines and no benchmark has kng"
+  },
+  {
+   "codes": [
+    "diq",
+    "kiu"
+   ],
+   "reason": "the GlotLID corpus merges Kirmanjki (kiu) into diq_Latn (Dimli): both Zaza; 7,140 of 162,246 kiu GlotSparse lines are also in the diq files, and a model with both labels kiu takes 129 BOUQuET diq lines; no benchmark has kiu"
   }
  ],
  "macro_members": {
