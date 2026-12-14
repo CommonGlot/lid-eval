@@ -107,6 +107,13 @@
     "lto"
    ],
    "reason": "the GlotLID corpus merges Kabras (lkb) and Tsotso (lto) into lwg_Latn (Wanga): mutually intelligible core Luhya varieties; a model with lwg alone labels 89% of Omnilingual lkb and 97% of lto as lwg"
+  },
+  {
+   "codes": [
+    "ndo",
+    "kwm"
+   ],
+   "reason": "the GlotLID corpus merges Kwambi (kwm) into ndo_Latn (Ndonga): Oshiwambo dialects written in the Ndonga standard; with both trained on Omnilingual speech, a model still swaps ~500 of 3,957 Omnilingual ndo/kwm lines"
   }
  ],
  "macro_members": {
