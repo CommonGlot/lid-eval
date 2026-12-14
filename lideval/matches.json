@@ -92,6 +92,13 @@
     "wof"
    ],
    "reason": "the GlotLID corpus merges Gambian Wolof (wof) into wol_Latn: Omnilingual wof is not told apart from wol"
+  },
+  {
+   "codes": [
+    "pbs",
+    "pmq"
+   ],
+   "reason": "the GlotLID corpus merges Northern Pame (pmq) into pbs_Latn: on Omnilingual a model with both labels sends most pmq lines to pbs, and BOUQuET's pbs text is Northern Pame"
   }
  ],
  "macro_members": {
