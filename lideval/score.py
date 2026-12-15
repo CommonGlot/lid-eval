@@ -5,7 +5,7 @@ Per gold class c (a benchmark label), with P(c) = the model labels that count as
   precision = lines of c predicted in P(c) / all lines predicted in P(c)
   FPR       = lines of other classes predicted in P(c) / lines of other classes
 A class the model does not support has P(c) empty: recall and F1 are 0.
-Matched protocol: gold labels with the same P(c) are one class (`members` lists them). A model that predicts a macro
+Gold labels with the same P(c) are one class (`members` lists them). A model that predicts a macro
 (fas) scores the benchmark's members (pes, prs) as one class named by its label, and that group counts as one
 language; a model label without script detail (cmn_Hani) does the same for cmn_Hans and cmn_Hant. A gold macro that
 the model splits (SmolSent orm, model gaz and hae) stays one class, correct for any member. A benchmark with a
@@ -22,24 +22,14 @@ Summaries (each computed from its own lines, as in the CommonLID and GlotLID pap
   accuracy (all and cov lines), and calibration: ECE (15 bins of the top probability) over covered lines, overall and
   by input length (characters: 1-10, 11-20, 21-40, 41-80, 81-160, 161+).
 
-Protocols: "matched" and "official" (labels.Matcher), and "group": the matched protocol after mapping every code of a
-family in matches.json (e.g. bos/hrv/srp/cnr/hbs -> hbs) to the family, in the gold labels, the model's labels and its
-predictions, so a Bosnian line answered Croatian counts as correct.
+Coverage: the classes the model supports over the benchmark's labels. A model that answers zho for a benchmark with
+cmn, hak and nan has one class: it covers 1 of 3.
 """
 from collections import defaultdict
 from typing import Dict, Iterable, List, Optional
 
-from .labels import Label, Matcher, family, parse
+from .labels import Label, Matcher, parse
 
-
-def _to_family(code: str) -> str:
-    l = parse(code)
-    if l is None:
-        return code
-    f = family(l.lang)
-    if f is None:
-        return code
-    return f + ("_" + l.script if l.script else "")
 
 LENGTH_BINS = (10, 20, 40, 80, 160, 1 << 30)
 
@@ -96,30 +86,19 @@ def merge_classes(lines: List[dict], m: Matcher):
     return out, merged
 
 
-def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable[str], protocol: str = "matched",
+def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable[str],
           texts: Optional[List[str]] = None, only: Optional[set] = None) -> dict:
     """lines: benchmark lines ({gold: [...]}); preds: [native_code, prob] or None per line; texts: the inputs scored
     (for length bins). Returns per-class metrics and the all/cov summaries. With `only` (a set of gold labels) only
     the lines with a gold label in it are scored (used for cov and shared)."""
-    if protocol == "group":
-        lines = [dict(l, gold=sorted({_to_family(g) for g in l["gold"]})) for l in lines]
-        preds = [[_to_family(p[0]), *p[1:]] if p else p for p in preds]
-        model_labels = sorted({_to_family(c) for c in model_labels})
-        if only is not None:
-            only = {_to_family(g) for g in only}
-        r = score(lines, preds, model_labels, "matched", texts, only)
-        r["protocol"] = "group"
-        return r
     if only is not None:
         keep = [i for i, l in enumerate(lines) if l.get("label") in only or any(g in only for g in l["gold"])]
         lines = [lines[i] for i in keep]
         preds = [preds[i] for i in keep]
         texts = [texts[i] for i in keep] if texts else None
-    m = Matcher([parse(l) for l in model_labels], protocol)
-    if protocol == "matched":
-        lines, merged = merge_classes(lines, m)
-    else:
-        merged = {}
+    m = Matcher([parse(l) for l in model_labels])
+    n_labels = len({l.get("label") or g for l in lines for g in ([l["label"]] if l.get("label") else l["gold"])})
+    lines, merged = merge_classes(lines, m)
     classes: Dict[str, dict] = {}
     proj_of: Dict[str, frozenset] = {}
 
@@ -170,7 +149,7 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
             classes[home]["pred"] += 1
             continue
         targets = by_label.get(p, set())
-        if p.script is None or protocol == "official":
+        if p.script is None:
             targets = targets | by_lang.get(p.lang, set())
         for code in targets:
             classes[code]["pred"] += 1
@@ -197,8 +176,8 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
             by_len[f"{lo + 1}-{hi if hi < 1 << 29 else ''}"] = {"lines": len(sel), "ece": ece([c for c, _ in sel], [o for _, o in sel])}
         lo = hi
     result = {
-        "protocol": protocol,
         "lines": total,
+        "labels": n_labels,
         "all": dict(summary(gold_classes), accuracy=_mean(r[2] for r in rows)),
         "unsupported": sorted(c["label"] for c in gold_classes if not c["supported"]),
         "ece": ece([c for c, _, _ in calib], [o for _, o, _ in calib]),
@@ -209,8 +188,10 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
     if only is None:
         result["cov_commonlid"] = summary([c for c in gold_classes if c["supported"]])
         # cov: the same scores on only the lines whose gold class the model supports
-        sub = score(lines, preds, model_labels, protocol, texts, only=supported) if supported else None
+        sub = score(lines, preds, model_labels, texts, only=supported) if supported else None
         result["cov"] = dict(sub["all"], lines=sub["lines"]) if sub else {"classes": 0, "macro_f1": None, "lines": 0}
+        # coverage: supported classes (after merging) over the benchmark's labels
+        result["coverage"] = {"classes": result["cov_commonlid"]["classes"], "labels": n_labels}
         result["per_class_cov"] = sub["per_class"] if sub else []
         result["ece"] = sub["ece"] if sub else None
         result["ece_by_length"] = sub["ece_by_length"] if sub else {}
@@ -219,7 +200,7 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
 
 def shared(results: Dict[str, dict], data: Dict[str, tuple]) -> dict:
     """Scores of each model on only the lines whose gold class every model in `results` supports.
-    results: name -> score(); data: name -> (lines, preds, model_labels, protocol, texts)."""
+    results: name -> score(); data: name -> (lines, preds, model_labels, texts)."""
     common = None
     for r in results.values():
         sup = {g for c in r["per_class"] if c["supported"] for g in c.get("members", [c["label"]])}
@@ -227,7 +208,7 @@ def shared(results: Dict[str, dict], data: Dict[str, tuple]) -> dict:
         common = sup if common is None else common & sup
     out = {"classes": sorted(common or [])}
     for name in results:
-        lines, preds, labels, protocol, texts = data[name]
-        sub = score(lines, preds, labels, protocol, texts, only=common) if common else None
+        lines, preds, labels, texts = data[name]
+        sub = score(lines, preds, labels, texts, only=common) if common else None
         out[name] = dict(sub["all"], lines=sub["lines"]) if sub else {"macro_f1": None}
     return out

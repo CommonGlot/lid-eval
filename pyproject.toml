@@ -28,4 +28,4 @@ lid-eval = "lideval.cli:main"
 packages = ["lideval", "lideval.models"]
 
 [tool.setuptools.package-data]
-lideval = ["matches.json", "data/*.tab"]
+lideval = ["rules.json", "data/*.tab"]

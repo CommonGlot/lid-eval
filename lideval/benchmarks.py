@@ -2,7 +2,9 @@
 
 A benchmark file has one JSON object per line: {"id", "text", "gold": [label, ...]}. Most lines have one gold label;
 a text that several translations share is one line with all their labels (correct if the prediction matches any).
-A line can also name its scoring class ("label"), when its gold labels are alternatives for one class (SmolSent ber).
+The file keeps the published labels; the benchmark's section of rules.json (relabels, codes also accepted) is applied
+when the lines are read. A line can then name its scoring class ("label"), when its gold labels are alternatives for
+one class (SmolSent ber, BOUQuET enl/enx).
 Views: "full", "words5" (a random span of 5 words) and "chars20" (a random span of 20 characters), the span seeded by
 the text, so every model sees the same input.
 
@@ -21,7 +23,7 @@ from collections import defaultdict
 from pathlib import Path
 from typing import Dict, Iterator, List
 
-from .labels import matches
+from .labels import apply_rules, rules
 
 CACHE = Path(os.environ.get("LIDEVAL_HOME", Path.home() / ".cache" / "lideval")) / "benchmarks"
 VIEWS = ("full", "words5", "chars20")
@@ -98,11 +100,11 @@ class Benchmark:
     def lines(self) -> List[dict]:
         self.download()
         with open(self.path, encoding="utf-8") as f:
-            return [json.loads(l) for l in f]
+            return apply_rules(self.id, [json.loads(l) for l in f])
 
     @property
     def note(self) -> str:
-        return matches().get("benchmark_notes", {}).get(self.id, "")
+        return rules()["benchmarks"].get(self.id, {}).get("notes", "")
 
 
 def merge_same_text(rows: Iterator[dict]) -> List[dict]:
@@ -156,11 +158,10 @@ class CommonLID(Benchmark):
                    "matches)")
 
     def rows(self):
-        relabel = {k: v["to"] for k, v in matches()["benchmark_relabels"]["commonlid"].items() if k != "_about"}
         by_text: Dict[str, dict] = {}
         for i, r in enumerate(_load(self.source, self.revision, split="test")):
             text = r["text"]
-            g = relabel.get(r["tag"], r["tag"])
+            g = r["tag"]
             if text in by_text:
                 if g not in by_text[text]["gold"]:
                     by_text[text]["gold"].append(g)
@@ -169,32 +170,17 @@ class CommonLID(Benchmark):
         yield from clean_web(by_text.values())
 
 
-def relabel_code(tl: str, relabel: dict) -> List[str]:
-    """A benchmark's gold labels for a published label: relabel by the full label first (SmolSent ber and ber-Latn are
-    different files), then by the language code; a relabel without a script keeps the label's script (kon-Latn ->
-    ktu_Latn); a relabel can be a list (any of them is correct)."""
-    base, _, scr = tl.replace("-", "_").partition("_")
-    to = relabel.get(tl)
-    if to is None and base in relabel:
-        to = relabel[base]
-        to = [t + ("_" + scr if scr else "") for t in (to if isinstance(to, list) else [to])]
-    if to is None:
-        return [tl]
-    return list(to) if isinstance(to, list) else [to]
-
-
 class SmolSent(Benchmark):
     id = "smolsent"
     source = "google/smol"
     revision = "43939e46fd7a708726df6ed9a23a980ab9806545"  # "SmolSent frozen", as pinned by CommonLID
     description = ("SmolSent (google/smol): short human-translated sentences, every target language, deduplicated; "
-                   "kon -> ktu (the text is Kituba); ber and ber-Latn (Kabyle in Tifinagh and Latin) accept any "
+                   "kon also accepts ktu (the text is Kituba); ber and ber-Latn (Kabyle in Tifinagh and Latin) accept any "
                    "Berber language")
 
     def rows(self):
         from huggingface_hub import list_repo_files
 
-        relabel = {k: v["to"] for k, v in matches()["benchmark_relabels"]["smolsent"].items() if k != "_about"}
         files = sorted(f for f in list_repo_files(self.source, repo_type="dataset", revision=self.revision)
                        if f.startswith("smolsent/") and f.endswith(".jsonl"))
         seen = set()
@@ -205,12 +191,7 @@ class SmolSent(Benchmark):
                 if not text or not tl or (text, tl) in seen:
                     continue
                 seen.add((text, tl))
-                gold = relabel_code(tl, relabel)
-                row = {"id": f"{fname}:{j}", "text": text, "gold": gold}
-                if len(gold) > 1:  # alternatives (ber: any Berber language) are one class, named by the published label
-                    base, _, scr = tl.replace("-", "_").partition("_")
-                    row["label"] = f"{base}_{scr or gold[0].split('_')[1]}"
-                yield row
+                yield {"id": f"{fname}:{j}", "text": text, "gold": [tl]}
 
 
 class Bouquet(Benchmark):
@@ -233,16 +214,7 @@ class Bouquet(Benchmark):
             yield {"id": f"eng_Latn:{uid}", "text": text, "gold": ["eng_Latn"]}
 
     def rows(self):
-        also = {k: v["add"] for k, v in matches().get("benchmark_also_correct", {}).get("bouquet", {}).items()
-                if k != "_about"}
-
-        def with_also():
-            for r in self.published():
-                for g in list(r["gold"]):
-                    if g in also and also[g] not in r["gold"]:
-                        r["gold"].append(also[g])
-                yield r
-        return merge_same_text(with_also())
+        return merge_same_text(self.published())
 
 
 class BouquetParagraph(Bouquet):
@@ -295,17 +267,8 @@ class NTREX(Benchmark):
                            "gold": [gold]}
 
     def rows(self):
-        also = {k: v["add"] for k, v in matches().get("benchmark_also_correct", {}).get(self.id, {}).items()
-                if k != "_about"}
-
-        def with_also():
-            for r in self.published():
-                for g in list(r["gold"]):
-                    if g in also and also[g] not in r["gold"]:
-                        r["gold"].append(also[g])
-                yield r
         # a text in 10 or more translations is source text left untranslated (a French quote in 66 files)
-        return [r for r in merge_same_text(with_also()) if len(r["gold"]) < 10]
+        return [r for r in merge_same_text(self.published()) if len(r["gold"]) < 10]
 
 
 class Omnilingual(Benchmark):

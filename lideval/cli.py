@@ -3,10 +3,10 @@
     lid-eval list                                              # models and benchmarks
     lid-eval download -b commonlid -b bouquet                  # fetch benchmarks (gated ones need `hf auth login`)
     lid-eval run -m glotlid-v4 -m cld2 -b udhr -b commonlid    # predict (cached) and score
-    lid-eval run -m fasttext:runs/v5/model.bin -b flores-devtest --views full chars20 --protocol matched official
+    lid-eval run -m fasttext:runs/v5/model.bin -b flores-devtest --views full chars20
 
-Predictions are cached per model, benchmark and view (OUT/preds/MODEL/BENCHMARK/VIEW.jsonl), so adding a model or a
-protocol does not redo the others. Scores go to OUT/scores/*.json and a markdown table to OUT/report.md.
+Predictions are cached per model, benchmark and view (OUT/preds/MODEL/BENCHMARK/VIEW.jsonl), so adding a model does not
+redo the others. Scores go to OUT/scores/*.json and a markdown table to OUT/report.md.
 """
 import argparse
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 
 from . import benchmarks as B
 from . import models as M
-from .labels import matches
+from .labels import rules
 from .score import score, shared
 
 
@@ -54,7 +54,7 @@ def predictions(model, bench, view, out: Path, lines):
 
 def run(a):
     out = Path(a.out)
-    trained = {k: v for k, v in matches().get("trained_on", {}).items() if k != "_about"}
+    trained = {k: v for k, v in rules().get("trained_on", {}).items() if k != "_about"}
     models = [M.get(m) for m in a.model]
     names = [m.name for m in models]
     if len(set(names)) < len(names):
@@ -68,27 +68,26 @@ def run(a):
     for bench in benches:
         lines = bench.lines()
         for view in a.views:
-            for protocol in a.protocol:
-                results, data = {}, {}
-                for model in models:
-                    if bench.id in trained.get(model.name, []):
-                        table.append((bench.id, view, protocol, model.name, None))
-                        continue
-                    preds, texts = predictions(model, bench, view, out, lines)
-                    labels = model.native_labels()
-                    r = score(lines, preds, labels, protocol, texts)
-                    data[model.name] = (lines, preds, labels, protocol, texts)
-                    r.update(model=model.name, benchmark=bench.id, view=view, normalize=a.normalize)
-                    p = out / "scores" / f"{model.name.replace('/', '_').replace(':', '_')}__{bench.id}__{view}__{protocol}__{a.normalize}.json"
-                    p.parent.mkdir(parents=True, exist_ok=True)
-                    p.write_text(json.dumps(r, indent=1, ensure_ascii=False) + "\n")
-                    results[model.name] = r
-                    table.append((bench.id, view, protocol, model.name, r))
-                if len(results) > 1:
-                    s = shared(results, data)
-                    for name in results:
-                        results[name]["shared"] = s[name]
-                    table.append((bench.id, view, protocol, "__shared__", s))
+            results, data = {}, {}
+            for model in models:
+                if bench.id in trained.get(model.name, []):
+                    table.append((bench.id, view, model.name, None))
+                    continue
+                preds, texts = predictions(model, bench, view, out, lines)
+                labels = model.native_labels()
+                r = score(lines, preds, labels, texts)
+                data[model.name] = (lines, preds, labels, texts)
+                r.update(model=model.name, benchmark=bench.id, view=view, normalize=a.normalize)
+                p = out / "scores" / f"{model.name.replace('/', '_').replace(':', '_')}__{bench.id}__{view}__{a.normalize}.json"
+                p.parent.mkdir(parents=True, exist_ok=True)
+                p.write_text(json.dumps(r, indent=1, ensure_ascii=False) + "\n")
+                results[model.name] = r
+                table.append((bench.id, view, model.name, r))
+            if len(results) > 1:
+                s = shared(results, data)
+                for name in results:
+                    results[name]["shared"] = s[name]
+                table.append((bench.id, view, "__shared__", s))
     report = (f"Input: {'CommonLID-normalized text' if a.normalize == 'commonlid' else 'raw text'} for every model; "
               f"{a.threads} thread(s).\n\n" + render(table))
     (out / "report.md").write_text(report)
@@ -100,23 +99,24 @@ def _pct(x):
 
 
 def render(table) -> str:
-    out = ["| benchmark | view | protocol | model | F1 cov | languages cov | F1 cov (CommonLID) | F1 all | languages | "
+    out = ["| benchmark | view | model | F1 cov | coverage | F1 cov (CommonLID) | F1 all | "
            "F1 shared | accuracy cov | ECE |",
-           "|---|---|---|---|---|---|---|---|---|---|---|---|"]
+           "|---|---|---|---|---|---|---|---|---|---|"]
     shared_n = {}
-    for bench, view, protocol, model, r in table:
+    for bench, view, model, r in table:
         if model == "__shared__":
-            shared_n[(bench, view, protocol)] = len(r["classes"])
-    for bench, view, protocol, model, r in table:
+            shared_n[(bench, view)] = len(r["classes"])
+    for bench, view, model, r in table:
         if model == "__shared__":
             continue
         if r is None:
-            out.append(f"| {bench} | {view} | {protocol} | {model} | -- (trained on it) | | | | | | | |")
+            out.append(f"| {bench} | {view} | {model} | -- (trained on it) | | | | | | |")
             continue
         sh = r.get("shared", {}).get("macro_f1")
-        n_sh = shared_n.get((bench, view, protocol))
-        out.append(f"| {bench} | {view} | {protocol} | {model} | {_pct(r['cov']['macro_f1'])} | {r['cov']['classes']} | "
-                   f"{_pct(r['cov_commonlid']['macro_f1'])} | {_pct(r['all']['macro_f1'])} | {r['all']['classes']} | "
+        n_sh = shared_n.get((bench, view))
+        out.append(f"| {bench} | {view} | {model} | {_pct(r['cov']['macro_f1'])} | "
+                   f"{r['coverage']['classes']}/{r['coverage']['labels']} | "
+                   f"{_pct(r['cov_commonlid']['macro_f1'])} | {_pct(r['all']['macro_f1'])} | "
                    f"{_pct(sh) + (f' ({n_sh})' if n_sh else '') if sh is not None else ''} | "
                    f"{_pct(r['cov']['accuracy'])} | {'' if r['ece'] is None else format(r['ece'], '.3f')} |")
     return "\n".join(out) + "\n"
@@ -133,7 +133,6 @@ def main(argv=None):
     r.add_argument("-m", "--model", action="append", required=True, help="model name or fasttext:PATH (repeatable)")
     r.add_argument("-b", "--benchmark", action="append", help=f"benchmark (repeatable; default {' '.join(B.DEFAULT)})")
     r.add_argument("--views", nargs="+", default=["full"], choices=B.VIEWS)
-    r.add_argument("--protocol", nargs="+", default=["matched", "official", "group"], choices=["matched", "official", "group"])
     r.add_argument("--out", default="results")
     r.add_argument("--threads", type=int, default=1, help="threads for models that use them (fastText); default 1")
     r.add_argument("--normalize", choices=["commonlid", "none"], default="commonlid",

@@ -44,20 +44,36 @@ def test_quechua_groups():
     # split corpus (2026-12-08): quz is merged into quy_Latn; qvc is its own label; old models with que_Latn still match
     new = Matcher([L("quy_Latn"), L("qvn_Latn"), L("qxn_Latn"), L("qvm_Latn"), L("qvc_Latn"), L("qug_Latn")])
     assert new.project(L("quz_Latn")) == {L("quy_Latn")}
-    assert new.project(L("qvh_Latn")) == {L("qxn_Latn")} and new.project(L("qva_Latn")) == {L("qvn_Latn")}
+    # Quechua I varieties are separate languages here (rules.json "separate"), though the corpus merges them
+    assert new.project(L("qvh_Latn")) == frozenset() and new.project(L("qva_Latn")) == frozenset()
     assert new.project(L("qvm_Latn")) == {L("qvm_Latn")}
     assert new.project(L("qvc_Latn")) == {L("qvc_Latn")}
     old = Matcher([L("que_Latn"), L("eng_Latn")])
     assert old.project(L("quz_Latn")) == {L("que_Latn")} and old.project(L("qvc_Latn")) == {L("que_Latn")}
 
 
-def test_smolsent_relabel_keeps_script():
-    from lideval.benchmarks import relabel_code
-    from lideval.labels import matches
-    r = {k: v["to"] for k, v in matches()["benchmark_relabels"]["smolsent"].items() if k != "_about"}
-    relabel = lambda tl: relabel_code(tl, r)
-    assert "kab_Tfng" in relabel("ber") and "zgh_Tfng" in relabel("ber") and "kab_Latn" in relabel("ber-Latn")
-    assert relabel("kon") == ["ktu"] and relabel("kon-Latn") == ["ktu_Latn"] and relabel("eng") == ["eng"]
+def test_benchmark_rules():
+    from lideval.labels import apply_rules
+    ss = apply_rules("smolsent", [{"text": "a", "gold": ["kg"]}, {"text": "b", "gold": ["ber"]},
+                                  {"text": "c", "gold": ["ber-Latn"]}, {"text": "d", "gold": ["eng"]}])
+    assert ss[0]["gold"] == ["kg", "ktu"] and ss[0]["label"] == "kg"  # SmolSent kg also accepts ktu, one class
+    assert "kab_Tfng" in ss[1]["gold"] and "ber" not in ss[1]["gold"] and ss[1]["label"] == "ber_Tfng"
+    assert "kab_Latn" in ss[2]["gold"] and ss[2]["label"] == "ber_Latn" and ss[3] == {"text": "d", "gold": ["eng"]}
+    assert apply_rules("smolsent", ss) == ss  # applying twice changes nothing
+    cl = apply_rules("commonlid", [{"text": "a", "gold": ["lin", "fra"]}])
+    assert cl[0]["gold"] == ["gkn", "fra"]
+    bq = apply_rules("bouquet-paragraph", [{"text": "a", "gold": ["pbs_Latn"]}])
+    assert bq[0]["gold"] == ["pbs_Latn", "pmq_Latn"] and bq[0]["label"] == "pbs_Latn"
+
+
+def test_member_gold_macro_prediction_and_coverage():
+    m = Matcher([L("zho_Bopo"), L("cmn_Hani"), L("eng_Latn")])
+    assert m.project(L("zho")) == {L("cmn_Hani"), L("zho_Bopo")}  # gold macro: its own code and its members
+    assert m.project(L("hak")) == {L("zho_Bopo")}
+    assert Matcher([L("arb_Arab")]).project(L("arz_Arab")) == frozenset()  # siblings are not correct
+    lines = [{"text": "a", "gold": ["cmn"]}, {"text": "b", "gold": ["hak"]}, {"text": "c", "gold": ["nan"]}]
+    r = score(lines, [["zho", 1]] * 3, ["zho"])
+    assert r["coverage"] == {"classes": 1, "labels": 3} and r["all"]["accuracy"] == 1.0
 
 
 def test_alternatives_are_one_class():
@@ -86,13 +102,11 @@ def test_scripts():
     assert Matcher([L("eng_Latn")]).project(L("eng")) == {L("eng_Latn")}  # unscripted gold (CommonLID)
 
 
-def test_groups_and_official():
-    m = Matcher([L("tgl_Latn"), L("que_Latn"), L("fas_Arab")])
-    assert m.project(L("fil")) == {L("tgl_Latn")}  # matches.json group
-    assert m.project(L("quy")) == {L("que_Latn")}
-    off = Matcher([L("fas_Arab")], "official")
-    assert off.project(L("pes")) == frozenset()  # CommonLID's exact rule
-    assert off.correct(L("fas_Arab"), off.project(L("fas")))
+def test_same_language():
+    m = Matcher([L("tgl_Latn"), L("que_Latn"), L("fas_Arab"), L("quy_Latn")])
+    assert m.project(L("fil")) == {L("tgl_Latn")}  # rules.json same_language
+    assert Matcher([L("fil_Latn")]).project(L("tgl_Latn")) == {L("fil_Latn")}  # both ways
+    assert m.project(L("quz")) == {L("quy_Latn"), L("que_Latn")}
 
 
 def test_score_metrics():
@@ -109,8 +123,6 @@ def test_score_metrics():
     # cov scores only lines of supported gold classes: the deu line predicted eng no longer hurts eng's precision
     cov = {c["label"]: c for c in r["per_class_cov"]}
     assert cov["eng"]["precision"] == 0.5 and per["eng"]["precision"] < cov["eng"]["precision"]
-    off = score(lines, preds, ["fas_Arab", "eng_Latn"], "official")
-    assert {c["label"]: c for c in off["per_class"]}["pes"]["supported"] is False
 
 
 def test_multi_gold_and_shared():
@@ -119,8 +131,8 @@ def test_multi_gold_and_shared():
     assert r1["all"]["accuracy"] == 1.0  # correct if any of the line's gold labels matches
     p2 = [["eng", 1.0], ["eng", 1.0]]
     r2 = score(lines, p2, ["en"])
-    s = shared({"a": r1, "b": r2}, {"a": (lines, [["arb_Arab", 1.0], ["eng_Latn", 1.0]], ["arb_Arab", "eng_Latn"], "matched", None),
-                                    "b": (lines, p2, ["en"], "matched", None)})
+    s = shared({"a": r1, "b": r2}, {"a": (lines, [["arb_Arab", 1.0], ["eng_Latn", 1.0]], ["arb_Arab", "eng_Latn"], None),
+                                    "b": (lines, p2, ["en"], None)})
     assert s["classes"] == ["eng"] and s["b"]["lines"] == 1 and s["b"]["macro_f1"] == 1.0
 
 
@@ -136,7 +148,7 @@ def test_local_model_names_differ():
     assert a.name != b.name and a.name == "fasttext:a/model.bin"
 
 
-def test_group_protocol_and_merge():
+def test_bcms_separate_and_merge():
     from lideval.benchmarks import merge_same_text
     rows = merge_same_text([{"id": "1", "text": "Isti  tekst.", "gold": ["bos_Latn"]},
                             {"id": "2", "text": "Isti tekst.", "gold": ["hrv_Latn"]},
@@ -145,10 +157,8 @@ def test_group_protocol_and_merge():
     lines = [{"text": "a", "gold": ["bos_Latn"]}, {"text": "b", "gold": ["srp_Latn"]}, {"text": "c", "gold": ["eng_Latn"]}]
     preds = [["hrv_Latn", 0.9], ["bos_Latn", 0.8], ["eng_Latn", 0.9]]
     labels = ["bos_Latn", "hrv_Latn", "srp_Latn", "eng_Latn"]
-    strict = score(lines, preds, labels, "matched")
-    group = score(lines, preds, labels, "group")
-    assert strict["all"]["accuracy"] < 1.0 and group["all"]["accuracy"] == 1.0
-    assert {c["label"] for c in group["per_class"]} == {"hbs_Latn", "eng_Latn"} and group["protocol"] == "group"
+    r = score(lines, preds, labels)
+    assert abs(r["all"]["accuracy"] - 1 / 3) < 1e-9
 
 
 def test_macro_model_merges_members():
