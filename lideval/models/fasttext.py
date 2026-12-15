@@ -11,7 +11,9 @@ from .base import Model, need, register
 class FastTextModel(Model):
     requires = "fasttext-turbo"
 
-    batch_size = 20000  # fastText-turbo scores a list in one call (threads share it)
+    @property
+    def batch_size(self):  # fastText-turbo scores a list in one call (threads share it; on a GPU it batches itself)
+        return 500000 if self._devices() else 20000
 
     def __init__(self, name, repo=None, filename=None, url=None, path=None, description="", revision=None):
         self.name, self.repo, self.filename, self.url, self.path = name, repo, filename, url, path
@@ -45,8 +47,23 @@ class FastTextModel(Model):
         self.load()
         return [l[len("__label__"):] for l in self.model.labels]
 
+    def _devices(self):
+        """--device: None (CPU), "cuda", "cuda:1", "cuda:0,cuda:1" or "cuda:all" (every visible GPU)."""
+        if not self.device:
+            return None
+        if self.device == "cuda:all":
+            import torch
+
+            return [f"cuda:{i}" for i in range(torch.cuda.device_count())] or None
+        return self.device.split(",")
+
     def predict_batch(self, texts: List[str]):
-        labels, probs = self.model.predict([t.replace("\n", " ") for t in texts], k=1, threads=self.threads)
+        texts = [t.replace("\n", " ") for t in texts]
+        dev = self._devices()
+        if dev and not self.model.is_quantized() and self.model.f.getArgs().loss.name == "softmax":
+            labels, probs = self.model.predict(texts, k=1, threads=self.threads, device=dev)
+        else:  # quantized and hierarchical-softmax models run on the CPU
+            labels, probs = self.model.predict(texts, k=1, threads=self.threads)
         out = []
         for l, p in zip(labels, probs):
             out.append((l[0][len("__label__"):], float(p[0])) if l else None)

@@ -44,7 +44,7 @@ def predictions(model, bench, view, out: Path, lines):
                                ensure_ascii=False) + "\n")
     n = len(lines)
     # speed = the model's prediction only (no loading, no input normalization); preprocessing is recorded apart
-    speed = {"lines": n, "threads": model.threads, "predict_seconds": round(tm["predict"], 4),
+    speed = {"lines": n, "threads": model.threads, "device": model.device, "predict_seconds": round(tm["predict"], 4),
              "lines_per_second": round(n / max(tm["predict"], 1e-9)),
              "preprocessing_seconds": round(tm["normalize"], 4)}
     path.with_suffix(".speed.json").write_text(json.dumps(speed) + "\n")
@@ -62,6 +62,7 @@ def run(a):
                          "their cached predictions would mix. Rename or move one of the files.")
     for m in models:
         m.threads = a.threads
+        m.device = a.device
         m.normalize = a.normalize  # the same input for every model
     benches = [B.get(b) for b in (a.benchmark or B.DEFAULT)]
     table = []
@@ -135,6 +136,9 @@ def main(argv=None):
     r.add_argument("--views", nargs="+", default=["full"], choices=B.VIEWS)
     r.add_argument("--out", default="results")
     r.add_argument("--threads", type=int, default=1, help="threads for models that use them (fastText); default 1")
+    r.add_argument("--device", default=None,
+                   help="GPU for models that can use one (fastText softmax .bin): cuda, cuda:1, cuda:0,cuda:1 or cuda:all; "
+                        "default CPU. Labels are the CPU's; speed files record the device")
     r.add_argument("--normalize", choices=["commonlid", "none"], default="commonlid",
                    help="input for every model: the CommonLID cleaner (lowercase, no punctuation/digits; default) or raw")
     a = p.parse_args(argv)

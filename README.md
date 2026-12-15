@@ -64,7 +64,7 @@ Notes:
   `--normalize none` gives all models the raw text.
 - Speed: each prediction run writes `.speed.json` with the lines per second of the model's prediction alone: loading
   (a one-time cost) and input normalization (the CommonLID cleaner some models get) are not part of it; the
-  normalization time is recorded apart as `preprocessing_seconds`. `--threads N` for models that can use threads,
+  normalization time is recorded apart as `preprocessing_seconds`. `--device cuda:all` (or `cuda`, `cuda:0,cuda:1`) runs fastText softmax `.bin` models on GPUs, same labels as the CPU; it pays off on large sets (CommonLID: 4 L40S 383k lines/s vs 44 CPU threads 145k). `--threads N` for models that can use threads,
   default 1 so comparisons are fair. On UDHR-LID, one thread: GlotLID v4 small 139k lines/s, CLD2 143k, langid.py 24k.
 - A model trained on a benchmark is shown as `--` there (`trained_on` in `rules.json`: pyFranc on UDHR, GlotLID on
   FLORES dev).

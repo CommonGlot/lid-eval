@@ -52,6 +52,7 @@ class Model:
         raise NotImplementedError
 
     threads = 1  # models that can use several threads read this (set by the CLI's --threads)
+    device = None  # models that can use a GPU read this (set by the CLI's --device); None = CPU
 
     def predict(self, texts: List[str]) -> List[Prediction]:
         """Predictions for `texts`. Loading happens before, and self.timing records the seconds spent normalizing
