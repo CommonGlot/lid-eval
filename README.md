@@ -1,6 +1,6 @@
 # lid-eval
 
-Evaluate language identifiers on **UDHR-LID**, **CommonLID**, **FLORES+ devtest**, **SmolSent**, **BOUQuET**, **NTREX** and **Omnilingual** (ASR transcripts, dev + test), with
+Evaluate language identifiers on **UDHR-LID**, **CommonLID**, **FLORES+ devtest**, **SmolSent**, **BOUQuET**, **NTREX**, **Omnilingual** (ASR transcripts, dev + test) and **BibleNLP** (Bible verses, test), with
 one label matching rule that understands macrolanguages, scripts and code systems (GlotLID's `fas_Arab` is correct
 for FLORES `pes_Arab`; CLD2's `zh` for `cmn_Hans`).
 
@@ -79,6 +79,8 @@ Notes:
 | `smolsent` | `google/smol` @ 43939e4 | every SmolSent target sentence; `kg` also accepts `ktu` (the text is Kituba); `ber` and `ber-Latn` (Kabyle in Tifinagh and Latin) accept any Berber language |
 | `bouquet`, `bouquet-paragraph` | `facebook/bouquet` @ d94056e | test split; English added once per sentence; a sentence that several translations share is one line with all their labels (59 Bosnian and Croatian sentences are the same text); the enl lines (Enxet text) are also correct as enx, the pbs lines (Northern Pame text) as pmq |
 | `ntrex` | GitHub `MicrosoftTranslator/NTREX` @ 468c6b6 | NTREX-128 and the two Swiss German files; regional variants scored as their language; a sentence that several translations share is one line with all their labels, text in 10 or more translations (untranslated source) dropped; the nso lines (Southern Sotho text) are also correct as sot |
+| `omnilingual` | `facebook/omnilingual-asr-corpus` @ 8648ba8 | dev and test transcripts (text only), cut into sentences; a text under several labels is one line with all of them |
+| `biblenlp` | `mteb/biblenlp-corpus-mmteb` @ 604b12c | test split, 828 varieties: the non-English side and the English verses once; 8 files with a wrong code or script relabeled (`mhl` is a copy of `mlh`); `heb` also accepts `hbo` |
 
 Known problems of each benchmark are listed in `rules.json` (`benchmarks`), e.g. CommonLID's 1,721 texts
 stored under several labels and its `crh` lines from Karakalpak and Tatar Wikipedia. Benchmark terms allow evaluation

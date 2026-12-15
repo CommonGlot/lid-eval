@@ -333,10 +333,42 @@ class Omnilingual(Benchmark):
         return merge_same_text(self.published())
 
 
+class BibleNLP(Benchmark):
+    id = "biblenlp"
+    source = "mteb/biblenlp-corpus-mmteb"  # CC BY-SA 4.0
+    revision = "604b12ca5b0a5fcef0b837b89c8389770d578cf2"
+    description = ("BibleNLP corpus (MTEB packaging), test split: Bible verses in 828 varieties, the non-English side "
+                   "of each English-X file and the English verses once; identical verses of different labels merged "
+                   "with all their labels; files with a wrong code or script relabeled (rules.json)")
+
+    def published(self):
+        import gzip
+
+        from huggingface_hub import hf_hub_download, list_repo_files
+
+        files = sorted(f for f in list_repo_files(self.source, repo_type="dataset", revision=self.revision)
+                       if f.startswith("test/") and f.endswith(".jsonl.gz"))
+        eng = {}
+        for f in files:
+            code = f.split("/")[-1][len("eng_Latn-"):-len(".jsonl.gz")]
+            p = hf_hub_download(self.source, f, repo_type="dataset", revision=self.revision)
+            for i, l in enumerate(gzip.open(p, "rt", encoding="utf-8")):
+                r = json.loads(l)
+                if r.get("sentence2"):
+                    yield {"id": f"{code}:{i}", "text": r["sentence2"], "gold": [code]}
+                if r.get("sentence1") and r["sentence1"] not in eng:
+                    eng[r["sentence1"]] = f"eng_Latn:{len(eng)}"
+        for text, i in eng.items():
+            yield {"id": i, "text": text, "gold": ["eng_Latn"]}
+
+    def rows(self):
+        return merge_same_text(self.published())
+
+
 BENCHMARKS = {b.id: b for b in (UDHR(), FloresDevtest(),
                                 CommonLID(), SmolSent(), Bouquet(), BouquetParagraph(), NTREX(),
-                                Omnilingual())}
-DEFAULT = ["udhr", "flores-devtest", "commonlid", "smolsent", "bouquet", "ntrex", "omnilingual"]
+                                Omnilingual(), BibleNLP())}
+DEFAULT = ["udhr", "flores-devtest", "commonlid", "smolsent", "bouquet", "ntrex", "omnilingual", "biblenlp"]
 
 
 def get(name: str) -> Benchmark:

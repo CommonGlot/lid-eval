@@ -450,6 +450,49 @@
   },
   "bouquet-paragraph": {
    "same_as": "bouquet"
+  },
+  "biblenlp": {
+   "relabel": {
+    "aak_Arab": {
+     "to": "aak_Latn",
+     "reason": "the text is in Latin script (Ankave)"
+    },
+    "azb_Arab": {
+     "to": "azj_Latn",
+     "reason": "the text is North Azerbaijani in Latin script (Çünki boş və lovğa sözlər), not South Azerbaijani in Arabic script"
+    },
+    "mdy_Latn": {
+     "to": "mdy_Ethi",
+     "reason": "the text is in Ethiopic script (Male)"
+    },
+    "mhl_Latn": {
+     "to": "mlh_Latn",
+     "reason": "the mhl file is a copy of the mlh (Mape) file: the same 892 verses, word for word; all its words occur in Mape text, 11% in Mauwake"
+    },
+    "mya_Latn": {
+     "to": "mya_Mymr",
+     "reason": "the text is in Myanmar script"
+    },
+    "suz_Latn": {
+     "to": "suz_Deva",
+     "reason": "the text is in Devanagari"
+    },
+    "urd_Arab": {
+     "to": "urd_Latn",
+     "reason": "the text is romanized Urdu (Jis farishte ne mujh se bāt kī thī)"
+    },
+    "wal_Ethi": {
+     "to": "wal_Latn",
+     "reason": "the text is in Latin script (Xoossai Sadoomanne Gamoora)"
+    }
+   },
+   "also_correct": {
+    "heb_Hebr": {
+     "add": "hbo_Hebr",
+     "reason": "the heb text is a Hebrew New Testament in biblical style (Delitzsch-type: כי בדברם בגאות דברי שוא); GlotLID says hbo for 55 of 95 test verses"
+    }
+   },
+   "notes": "BibleNLP corpus as packaged by MTEB (mteb/biblenlp-corpus-mmteb), test split only (validation is not scored). Several files carry a wrong script or code (relabel). The GlotLID corpus has Bible text of the same editions: its lines that match the test verses were removed (2026-12-15)."
   }
  }
 }
