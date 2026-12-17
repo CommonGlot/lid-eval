@@ -49,6 +49,13 @@
    },
    {
     "codes": [
+     "mid",
+     "myz"
+    ],
+    "reason": "Mandaic script is written in the classical language (myz); Neo-Mandaic (mid) is generally unwritten, and Mandaic-script texts labelled mid (UDHR, OHCHR) read as the written language"
+   },
+   {
+    "codes": [
      "tzm",
      "zgh"
     ],
