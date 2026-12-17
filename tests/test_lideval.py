@@ -209,3 +209,12 @@ def test_msa_is_malaysian_malay():
     lines = [{"text": "a", "gold": ["msa"]}, {"text": "b", "gold": ["ind"]}]
     r = score(lines, [["ind_Latn", 1], ["ind_Latn", 1]], ["ind_Latn", "zsm_Latn"])
     assert {c["label"]: c["recall"] for c in r["per_class"]} == {"msa": 0.0, "ind": 1.0}
+
+
+def test_merged_class_named_by_golds_stays_supported():
+    from lideval.score import score
+
+    # fil and tgl (no script) both project to tgl_Latn and tgl_Tglg: one class "fil+tgl", still supported
+    lines = [{"text": "a", "gold": ["fil"]}, {"text": "b", "gold": ["tgl"]}, {"text": "c", "gold": ["eng"]}]
+    r = score(lines, [["tgl_Latn", 1], ["tgl_Latn", 1], ["eng_Latn", 1]], ["tgl_Latn", "tgl_Tglg", "eng_Latn"])
+    assert r["unsupported"] == [] and r["cov"]["classes"] == 2 and r["cov"]["macro_f1"] == 1.0

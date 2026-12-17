@@ -98,14 +98,16 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
         texts = [texts[i] for i in keep] if texts else None
     m = Matcher([parse(l) for l in model_labels])
     n_labels = len({l.get("label") or g for l in lines for g in ([l["label"]] if l.get("label") else l["gold"])})
+    published = lines  # before merging, for the cov pass
     lines, merged = merge_classes(lines, m)
     classes: Dict[str, dict] = {}
     proj_of: Dict[str, frozenset] = {}
 
     def cls(code):
         if code not in classes:
-            g = parse(code)
-            proj_of[code] = m.project(g) if g else frozenset()
+            # a merged class (e.g. "fil+tgl") is not a code: it projects to what its gold labels project to
+            gs = [parse(x) for x in merged.get(code, [code])]
+            proj_of[code] = frozenset().union(*(m.project(g) for g in gs if g))
             classes[code] = {"label": code, "members": merged.get(code, [code]), "gold": 0, "tp": 0, "pred": 0,
                              "supported": bool(proj_of[code])}
         return classes[code]
@@ -188,7 +190,7 @@ def score(lines: List[dict], preds: List[Optional[list]], model_labels: Iterable
     if only is None:
         result["cov_commonlid"] = summary([c for c in gold_classes if c["supported"]])
         # cov: the same scores on only the lines whose gold class the model supports
-        sub = score(lines, preds, model_labels, texts, only=supported) if supported else None
+        sub = score(published, preds, model_labels, texts, only=supported) if supported else None
         result["cov"] = dict(sub["all"], lines=sub["lines"]) if sub else {"classes": 0, "macro_f1": None, "lines": 0}
         # coverage: supported classes (after merging) over the benchmark's labels
         result["coverage"] = {"classes": result["cov_commonlid"]["classes"], "labels": n_labels}
