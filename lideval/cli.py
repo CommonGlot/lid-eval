@@ -28,7 +28,9 @@ def log(*a):
 def predictions(model, bench, view, out: Path, lines):
     path = out / "preds" / model.name.replace("/", "_").replace(":", "_") / bench.id / f"{view}.{model.normalize}.jsonl"
     texts = [B.view(l["text"], view) for l in lines]
-    if path.exists():
+    rev = getattr(model, "revision", None)  # a re-pinned model (new HF commit) is predicted again
+    meta = path.with_suffix(".model.json")
+    if path.exists() and (json.loads(meta.read_text()).get("revision") if meta.exists() else None) == rev:
         cached = [json.loads(x) for x in open(path, encoding="utf-8")]
         if len(cached) == len(lines) and all(c["id"] == l["id"] and c.get("h") == zlib.crc32(t.encode("utf-8"))
                                              for c, l, t in zip(cached, lines, texts)):
@@ -42,6 +44,10 @@ def predictions(model, bench, view, out: Path, lines):
         for l, t, p in zip(lines, texts, preds):
             f.write(json.dumps({"id": l["id"], "h": zlib.crc32(t.encode("utf-8")), "pred": list(p) if p else None},
                                ensure_ascii=False) + "\n")
+    if rev:
+        meta.write_text(json.dumps({"revision": rev}) + "\n")
+    elif meta.exists():
+        meta.unlink()
     n = len(lines)
     # speed = the model's prediction only (no loading, no input normalization); preprocessing is recorded apart
     speed = {"lines": n, "threads": model.threads, "device": model.device, "predict_seconds": round(tm["predict"], 4),

@@ -315,13 +315,6 @@
      "cnr"
     ],
     "reason": "BCMS standards are scored apart"
-   },
-   {
-    "codes": [
-     "und_Tglg",
-     "und_Mong"
-    ],
-    "reason": "script classes, never correct for a language"
    }
   ]
  },
